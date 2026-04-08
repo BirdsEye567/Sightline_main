@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sightline — Analytics</title>
+  <style>
+    :root{--green:#22c55e;--red:#ef4444;--yellow:#eab308;--blue:#38bdf8;--cyan:#0891b2;--muted:rgba(255,255,255,.4)}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#000;color:#fff;padding:80px 20px 40px}
+
+    /* Animated background orbs */
+    .orb{position:fixed;border-radius:50%;filter:blur(120px);opacity:.12;pointer-events:none;z-index:0}
+    .orb-1{width:600px;height:600px;background:radial-gradient(circle,#3b82f6,transparent 70%);top:-100px;left:-100px;animation:drift1 20s ease-in-out infinite alternate}
+    .orb-2{width:500px;height:500px;background:radial-gradient(circle,#06b6d4,transparent 70%);bottom:-80px;right:-80px;animation:drift2 24s ease-in-out infinite alternate}
+    @keyframes drift1{0%{transform:translate(0,0)}100%{transform:translate(80px,60px)}}
+    @keyframes drift2{0%{transform:translate(0,0)}100%{transform:translate(-70px,-50px)}}
+
+    /* Scroll reveal */
+    .reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+    .reveal.visible{opacity:1;transform:translateY(0)}
+
+    .wrap{max-width:1100px;margin:0 auto;position:relative;z-index:1}
+
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+    h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+    .subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+    .controls{display:flex;gap:10px;align-items:center}
+    select{padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:white;font-size:13px;font-family:inherit;-webkit-font-smoothing:antialiased;outline:none;cursor:pointer;transition:border-color .2s}
+    select:hover{border-color:rgba(255,255,255,.15)}
+    select option{background:#111;color:#fff}
+
+    .card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:22px;margin-bottom:18px;transition:border-color .3s}
+    .card:hover{border-color:rgba(255,255,255,.12)}
+    .section{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.14em;margin-bottom:16px;font-weight:700}
+
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    @media(max-width:768px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+    /* Summary cards */
+    .summary{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px}
+    @media(max-width:768px){.summary{grid-template-columns:repeat(2,1fr)}}
+    .sum-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:18px;text-align:center;transition:border-color .3s}
+    .sum-card:hover{border-color:rgba(255,255,255,.12)}
+    .sum-num{font-size:30px;font-weight:900;line-height:1}
+    .sum-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:8px}
+
+    /* Chart containers */
+    .chart-container{position:relative;height:200px;margin-top:8px}
+    .bar-chart{display:flex;align-items:flex-end;gap:3px;height:180px;padding-bottom:24px;position:relative}
+    .bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;position:relative}
+    .bar{width:100%;border-radius:5px 5px 0 0;min-height:2px;transition:height .5s}
+    .bar-label{font-size:9px;color:var(--muted);margin-top:4px;position:absolute;bottom:-20px}
+    .bar-value{font-size:9px;color:rgba(255,255,255,.7);font-weight:700;margin-bottom:2px}
+
+    /* Peak hours */
+    .peak-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:16px;text-align:center;transition:border-color .3s}
+    .peak-card:hover{border-color:rgba(255,255,255,.12)}
+    .peak-time{font-size:24px;font-weight:900;color:var(--blue)}
+    .peak-label{font-size:11px;color:var(--muted);margin-top:6px}
+
+    /* History timeline */
+    .timeline{max-height:300px;overflow-y:auto;padding-right:8px}
+    .timeline::-webkit-scrollbar{width:4px}
+    .timeline::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+    .tl-item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+    .tl-time{font-size:11px;color:var(--muted);width:70px;flex-shrink:0}
+    .tl-bar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
+    .tl-fill{height:100%;border-radius:4px;transition:width .3s}
+    .tl-pct{font-size:12px;font-weight:700;width:45px;text-align:right;flex-shrink:0}
+
+    .empty-state{text-align:center;padding:30px;color:var(--muted);font-size:14px;line-height:1.6}
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <nav style="position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(0,0,0,.85);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.06);padding:14px 0">
+    <div style="max-width:1200px;margin:0 auto;padding:0 32px;display:flex;justify-content:space-between;align-items:center">
+      <a href="/" style="font-size:18px;font-weight:800;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff">S</span>Sightline</a>
+      <div style="display:flex;gap:24px;align-items:center"><a href="/" style="color:rgba(255,255,255,.5);font-size:14px;font-weight:500;text-decoration:none">Home</a><a href="/operator" style="color:rgba(255,255,255,.5);font-size:14px;font-weight:500;text-decoration:none">Operator</a><a href="/analytics" style="color:#fff;font-size:14px;font-weight:500;text-decoration:none">Analytics</a><a href="/onboarding" style="color:rgba(255,255,255,.5);font-size:14px;font-weight:500;text-decoration:none">Add Lot</a><a href="/admin" style="color:rgba(255,255,255,.5);font-size:14px;font-weight:500;text-decoration:none">Admin</a></div>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="header reveal">
+      <div>
+        <h1>Analytics</h1>
+        <div class="subtitle">Parking lot performance data</div>
+      </div>
+      <div class="controls">
+        <select id="lotSelect" onchange="loadAnalytics()">
+          <option value="">Select lot...</option>
+        </select>
+        <select id="timeRange" onchange="loadAnalytics()">
+          <option value="24">Last 24 hours</option>
+          <option value="72">Last 3 days</option>
+          <option value="168" selected>Last 7 days</option>
+          <option value="720">Last 30 days</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary reveal">
+      <div class="sum-card">
+        <div id="sumCurrent" class="sum-num" style="color:var(--blue)">--</div>
+        <div class="sum-lbl">Current occupancy</div>
+      </div>
+      <div class="sum-card">
+        <div id="sumAvg" class="sum-num" style="color:var(--cyan)">--</div>
+        <div class="sum-lbl">Avg occupancy</div>
+      </div>
+      <div class="sum-card">
+        <div id="sumPeak" class="sum-num" style="color:var(--red)">--</div>
+        <div class="sum-lbl">Peak occupancy</div>
+      </div>
+      <div class="sum-card">
+        <div id="sumOpen" class="sum-num" style="color:var(--green)">--</div>
+        <div class="sum-lbl">Open right now</div>
+      </div>
+      <div class="sum-card">
+        <div id="sumTotal" class="sum-num" style="color:var(--muted)">--</div>
+        <div class="sum-lbl">Total spots</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Left: Occupancy over time -->
+      <div class="card reveal">
+        <div class="section">Occupancy over time</div>
+        <div id="historyChart" class="chart-container">
+          <div class="empty-state">Select a lot to see data.</div>
+        </div>
+      </div>
+
+      <!-- Right: Peak hours -->
+      <div class="card reveal">
+        <div class="section">Peak hours (average by hour)</div>
+        <div id="peakChart" class="chart-container">
+          <div class="empty-state">Select a lot to see data.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Left: Peak insights -->
+      <div class="card reveal">
+        <div class="section">Insights</div>
+        <div id="insights" class="grid-3">
+          <div class="peak-card">
+            <div id="peakBusiest" class="peak-time">--</div>
+            <div class="peak-label">Busiest hour</div>
+          </div>
+          <div class="peak-card">
+            <div id="peakQuiet" class="peak-time" style="color:var(--green)">--</div>
+            <div class="peak-label">Quietest hour</div>
+          </div>
+          <div class="peak-card">
+            <div id="peakAvgOcc" class="peak-time" style="color:var(--cyan)">--</div>
+            <div class="peak-label">Avg % full</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Recent history -->
+      <div class="card reveal">
+        <div class="section">Recent snapshots</div>
+        <div id="timeline" class="timeline">
+          <div class="empty-state">No data yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Scroll reveal observer
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    async function loadLots() {
+      try {
+        const res = await fetch('/api/lots');
+        const json = await res.json();
+        if (!json.ok || !json.lots) return;
+        const sel = document.getElementById('lotSelect');
+        json.lots.forEach(lot => {
+          const opt = document.createElement('option');
+          opt.value = lot.id;
+          opt.textContent = lot.name;
+          sel.appendChild(opt);
+        });
+        if (json.lots.length > 0) {
+          sel.value = json.lots[0].id;
+          loadAnalytics();
+        }
+      } catch(e) {}
+    }
+
+    async function loadAnalytics() {
+      const lotId = document.getElementById('lotSelect').value;
+      const hours = document.getElementById('timeRange').value;
+      if (!lotId) return;
+
+      // Load current availability
+      loadCurrent(lotId);
+      // Load history chart
+      loadHistory(lotId, hours);
+      // Load peak hours
+      loadPeakHours(lotId);
+    }
+
+    async function loadCurrent(lotId) {
+      try {
+        const res = await fetch(`/api/lots/${lotId}/availability`);
+        const json = await res.json();
+        if (json.ok && json.availability) {
+          const a = json.availability;
+          const total = a.total || 1;
+          const pct = Math.round((a.taken / total) * 100);
+          document.getElementById('sumCurrent').textContent = pct + '%';
+          document.getElementById('sumOpen').textContent = a.open || 0;
+          document.getElementById('sumTotal').textContent = total;
+        }
+      } catch(e) {}
+    }
+
+    async function loadHistory(lotId, hours) {
+      try {
+        const res = await fetch(`/api/lots/${lotId}/history?hours=${hours}`);
+        const json = await res.json();
+
+        if (!json.ok || !json.history || json.history.length === 0) {
+          document.getElementById('historyChart').innerHTML = '<div class="empty-state">No history data yet. Run the camera for a while to collect data.</div>';
+          document.getElementById('timeline').innerHTML = '<div class="empty-state">No snapshots recorded yet.</div>';
+          document.getElementById('sumAvg').textContent = '--';
+          document.getElementById('sumPeak').textContent = '--';
+          return;
+        }
+
+        const history = json.history;
+
+        // Calculate summary stats
+        const occupancies = history.map(h => {
+          const total = h.total_spots || 1;
+          return Math.round((h.taken_spots / total) * 100);
+        });
+        const avg = Math.round(occupancies.reduce((a,b) => a+b, 0) / occupancies.length);
+        const peak = Math.max(...occupancies);
+        document.getElementById('sumAvg').textContent = avg + '%';
+        document.getElementById('sumPeak').textContent = peak + '%';
+
+        // Render bar chart (sample every Nth record to fit ~24 bars)
+        const step = Math.max(1, Math.floor(history.length / 24));
+        const sampled = history.filter((_, i) => i % step === 0).slice(-24);
+
+        const maxOcc = 100;
+        document.getElementById('historyChart').innerHTML = `
+          <div class="bar-chart">
+            ${sampled.map(h => {
+              const total = h.total_spots || 1;
+              const pct = Math.round((h.taken_spots / total) * 100);
+              const height = Math.max(2, (pct / maxOcc) * 160);
+              const color = pct > 85 ? 'var(--red)' : pct > 50 ? 'var(--yellow)' : 'var(--green)';
+              const time = new Date(h.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+              return `
+                <div class="bar-wrap">
+                  <div class="bar-value">${pct}%</div>
+                  <div class="bar" style="height:${height}px;background:${color}"></div>
+                  <div class="bar-label">${time}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        // Render timeline (most recent first)
+        const recent = [...history].reverse().slice(0, 30);
+        document.getElementById('timeline').innerHTML = recent.map(h => {
+          const total = h.total_spots || 1;
+          const pct = Math.round((h.taken_spots / total) * 100);
+          const color = pct > 85 ? 'var(--red)' : pct > 50 ? 'var(--yellow)' : 'var(--green)';
+          const time = new Date(h.timestamp).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+          return `
+            <div class="tl-item">
+              <div class="tl-time">${time}</div>
+              <div class="tl-bar"><div class="tl-fill" style="width:${pct}%;background:${color}"></div></div>
+              <div class="tl-pct" style="color:${color}">${pct}%</div>
+            </div>
+          `;
+        }).join('');
+
+      } catch(e) {
+        document.getElementById('historyChart').innerHTML = '<div class="empty-state">Error loading history.</div>';
+      }
+    }
+
+    async function loadPeakHours(lotId) {
+      try {
+        const res = await fetch(`/api/lots/${lotId}/peak-hours`);
+        const json = await res.json();
+
+        if (!json.ok || !json.hour_averages) {
+          document.getElementById('peakChart').innerHTML = '<div class="empty-state">Not enough data for peak hour analysis.</div>';
+          return;
+        }
+
+        const hours = json.hour_averages;
+        const peak = json.peak_hour;
+        const quiet = json.quiet_hour;
+
+        // Update insights
+        document.getElementById('peakBusiest').textContent = formatHour(peak);
+        document.getElementById('peakQuiet').textContent = formatHour(quiet);
+
+        const allVals = Object.values(hours);
+        const avgOcc = Math.round(allVals.reduce((a,b) => a+b, 0) / allVals.length);
+        document.getElementById('peakAvgOcc').textContent = avgOcc + '%';
+
+        // Render peak hours bar chart (24 hours)
+        const maxVal = Math.max(...Object.values(hours), 1);
+        let barsHtml = '';
+        for (let h = 6; h < 24; h++) {
+          const val = hours[h] || 0;
+          const height = Math.max(2, (val / 100) * 160);
+          const color = val > 80 ? 'var(--red)' : val > 50 ? 'var(--yellow)' : 'var(--green)';
+          const isPeak = h === peak;
+          barsHtml += `
+            <div class="bar-wrap">
+              <div class="bar-value">${Math.round(val)}%</div>
+              <div class="bar" style="height:${height}px;background:${color};${isPeak ? 'box-shadow:0 0 8px var(--red)' : ''}"></div>
+              <div class="bar-label">${h}:00</div>
+            </div>
+          `;
+        }
+        document.getElementById('peakChart').innerHTML = `<div class="bar-chart">${barsHtml}</div>`;
+
+      } catch(e) {
+        document.getElementById('peakChart').innerHTML = '<div class="empty-state">Error loading peak hours.</div>';
+      }
+    }
+
+    function formatHour(h) {
+      if (h === undefined || h === null) return '--';
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const hr = h % 12 || 12;
+      return `${hr}${ampm}`;
+    }
+
+    // Auto-refresh every 30 seconds
+    setInterval(() => {
+      const lotId = document.getElementById('lotSelect').value;
+      if (lotId && !document.hidden) loadAnalytics();
+    }, 30000);
+
+    loadLots();
+  </script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

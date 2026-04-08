@@ -1,0 +1,22 @@
+{
+  "name": "Sightline — Smart Parking",
+  "short_name": "Sightline",
+  "description": "Find parking instantly. AI-powered real-time lot availability.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#08111f",
+  "theme_color": "#2563eb",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

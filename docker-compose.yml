@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  sightline:
+    build: .
+    container_name: sightline
+    ports:
+      - "8443:8443"
+    volumes:
+      # Persist the database so data survives restarts
+      - ./data:/app/data
+      # Persist SSL certs
+      - ./certs:/app/certs
+      # Mount the parking spot model if it exists
+      - ./parking_spot.pt:/app/parking_spot.pt
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped

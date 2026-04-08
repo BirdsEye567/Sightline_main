@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Sightline — Set Up Your Lot</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#000;color:#fff;padding:80px 20px 40px;overflow-x:hidden}
+
+    /* Animated background orbs */
+    .orb{position:fixed;border-radius:50%;filter:blur(120px);opacity:.35;pointer-events:none;z-index:0}
+    .orb-1{width:500px;height:500px;background:radial-gradient(circle,#06b6d4,transparent 70%);top:-120px;left:-100px;animation:drift1 18s ease-in-out infinite alternate}
+    .orb-2{width:400px;height:400px;background:radial-gradient(circle,#3b82f6,transparent 70%);bottom:-80px;right:-80px;animation:drift2 22s ease-in-out infinite alternate}
+    .orb-3{width:300px;height:300px;background:radial-gradient(circle,#8b5cf6,transparent 70%);top:50%;left:60%;animation:drift3 20s ease-in-out infinite alternate}
+    @keyframes drift1{0%{transform:translate(0,0)}100%{transform:translate(80px,60px)}}
+    @keyframes drift2{0%{transform:translate(0,0)}100%{transform:translate(-60px,-80px)}}
+    @keyframes drift3{0%{transform:translate(0,0)}100%{transform:translate(-40px,50px)}}
+
+    .wrap{max-width:600px;margin:0 auto;position:relative;z-index:1}
+
+    .header{text-align:center;margin-bottom:30px}
+    h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em}
+    .subtitle{color:rgba(255,255,255,.4);font-size:14px;margin-top:8px}
+
+    /* Steps */
+    .steps{display:flex;justify-content:center;gap:10px;margin-bottom:30px}
+    .step-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.1);transition:all .3s}
+    .step-dot.active{background:#3b82f6;box-shadow:0 0 14px rgba(59,130,246,.5)}
+    .step-dot.done{background:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.3)}
+
+    .card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:28px;padding:28px;margin-bottom:16px;box-shadow:0 24px 80px rgba(0,0,0,.4);backdrop-filter:blur(40px);opacity:0;transform:translateY(24px);transition:opacity .5s ease,transform .5s ease}
+    .card.visible{opacity:1;transform:translateY(0)}
+    .section{color:#06b6d4;font-size:13px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:18px}
+
+    label{display:block;color:rgba(255,255,255,.4);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;margin-top:16px}
+    label:first-child{margin-top:0}
+    input,select,textarea{width:100%;padding:13px 16px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#fff;font-size:14px;outline:none;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+    input:focus,select:focus,textarea:focus{border-color:rgba(6,182,212,.4);box-shadow:0 0 0 3px rgba(6,182,212,.1)}
+    input::placeholder{color:rgba(255,255,255,.2)}
+    textarea{resize:vertical;min-height:60px}
+    select{-webkit-appearance:none;appearance:none}
+    select option{background:#111;color:#fff}
+
+    .row{display:flex;gap:12px}
+    .row > *{flex:1}
+
+    .btn{width:100%;padding:14px;border:none;border-radius:999px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .2s}
+    .btn:hover{transform:translateY(-1px)}
+    .btn:active{transform:translateY(0)}
+    .btn-next{background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;box-shadow:0 8px 24px rgba(6,182,212,.25);margin-top:18px}
+    .btn-back{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.4);margin-top:18px}
+    .btn-success{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 8px 24px rgba(34,197,94,.25)}
+    .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+    .btn-row{display:flex;gap:10px}
+    .btn-row .btn{flex:1}
+
+    .hint{color:rgba(255,255,255,.4);font-size:12px;margin-top:8px;line-height:1.6}
+
+    .loc-btn{display:inline-block;padding:9px 16px;border-radius:999px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.25);color:#06b6d4;font-size:12px;font-weight:700;cursor:pointer;margin-top:10px;transition:background .2s}
+    .loc-btn:hover{background:rgba(6,182,212,.18)}
+
+    /* Step panels */
+    .step-panel{display:none}
+    .step-panel.active{display:block}
+
+    /* Success */
+    .success-icon{font-size:64px;text-align:center;margin:20px 0;color:#22c55e}
+    .success-text{text-align:center;font-size:20px;font-weight:800;margin-bottom:8px}
+    .success-sub{text-align:center;color:rgba(255,255,255,.4);font-size:14px;line-height:1.7}
+
+    /* Camera preview */
+    .cam-test{margin-top:12px;padding:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px}
+    .cam-test-status{font-size:13px;font-weight:600}
+    .cam-test-ok{color:#22c55e}
+    .cam-test-fail{color:#ef4444}
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <nav style="position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(0,0,0,.85);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.06);padding:14px 0">
+    <div style="max-width:1200px;margin:0 auto;padding:0 32px;display:flex;justify-content:space-between;align-items:center">
+      <a href="/" style="font-size:18px;font-weight:800;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff">S</span>Sightline</a>
+      <div style="display:flex;gap:24px;align-items:center">
+        <a href="/" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Home</a>
+        <a href="/camera" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Camera</a>
+        <a href="/operator" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Operator</a>
+        <a href="/analytics" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Analytics</a>
+        <a href="/map" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Map</a>
+        <a href="/app" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">App</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="header">
+      <h1>Set up your lot</h1>
+      <div class="subtitle">Get Sightline running in minutes</div>
+    </div>
+
+    <div class="steps">
+      <div class="step-dot active" id="dot0"></div>
+      <div class="step-dot" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+      <div class="step-dot" id="dot3"></div>
+    </div>
+
+    <!-- Step 1: Lot Info -->
+    <div class="step-panel active" id="step0">
+      <div class="card">
+        <div class="section">Step 1 — Lot details</div>
+
+        <label>Lot name</label>
+        <input id="lotName" type="text" placeholder="e.g. Main Street Garage" />
+
+        <label>Lot type</label>
+        <select id="lotType">
+          <option value="paid">Paid parking</option>
+          <option value="commuter">Commuter</option>
+          <option value="resident">Resident</option>
+          <option value="faculty">Faculty</option>
+          <option value="visitor">Visitor</option>
+        </select>
+
+        <label>Estimated total spots</label>
+        <input id="lotSpots" type="number" placeholder="50" value="50" />
+
+        <div class="row">
+          <div>
+            <label>Paid lot?</label>
+            <select id="lotPaid">
+              <option value="yes">Yes</option>
+              <option value="no" selected>No</option>
+            </select>
+          </div>
+          <div>
+            <label>Hourly rate ($)</label>
+            <input id="lotRate" type="number" placeholder="0" value="0" step="0.50" />
+          </div>
+        </div>
+
+        <button class="btn btn-next" onclick="nextStep()">Next — Set Location</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Location -->
+    <div class="step-panel" id="step1">
+      <div class="card">
+        <div class="section">Step 2 — Location</div>
+
+        <label>Address</label>
+        <input id="lotAddress" type="text" placeholder="123 Main St, City, State" />
+
+        <div class="row">
+          <div>
+            <label>Latitude</label>
+            <input id="lotLat" type="number" step="any" placeholder="33.7756" />
+          </div>
+          <div>
+            <label>Longitude</label>
+            <input id="lotLon" type="number" step="any" placeholder="-84.3963" />
+          </div>
+        </div>
+
+        <div class="loc-btn" onclick="useMyLocation()">Use my current location</div>
+        <div class="hint">GPS coordinates help drivers find your lot. Tap "Use my location" if you're at the lot right now.</div>
+
+        <div class="btn-row">
+          <button class="btn btn-back" onclick="prevStep()">Back</button>
+          <button class="btn btn-next" onclick="nextStep()">Next — Add Camera</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Camera -->
+    <div class="step-panel" id="step2">
+      <div class="card">
+        <div class="section">Step 3 — Connect a camera</div>
+
+        <label>Camera stream URL</label>
+        <input id="camUrl" type="text" placeholder="rtsp://192.168.1.100:554/stream1" />
+        <div class="hint">
+          Enter your security camera's RTSP or HTTP stream URL. Most existing security cameras support RTSP. Check your camera's settings or manual for the stream URL. Common formats:<br>
+          Hikvision: rtsp://admin:password@IP:554/Streaming/Channels/101<br>
+          Dahua: rtsp://admin:password@IP:554/cam/realmonitor?channel=1<br>
+          Generic: rtsp://IP:554/stream1
+        </div>
+
+        <label>Camera name</label>
+        <input id="camNameInput" type="text" placeholder="North entrance camera" />
+
+        <button class="loc-btn" onclick="testCamera()" style="margin-top:12px">Test connection</button>
+
+        <div id="camTestResult" class="cam-test" style="display:none">
+          <div id="camTestStatus" class="cam-test-status"></div>
+        </div>
+
+        <div class="hint" style="margin-top:12px">You can skip this and add cameras later from the operator dashboard.</div>
+
+        <div class="btn-row">
+          <button class="btn btn-back" onclick="prevStep()">Back</button>
+          <button class="btn btn-next" onclick="nextStep()">Next — Review</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Review & Create -->
+    <div class="step-panel" id="step3">
+      <div class="card">
+        <div class="section">Step 4 — Review & launch</div>
+
+        <div id="reviewContent" style="line-height:2;font-size:14px"></div>
+
+        <div class="btn-row">
+          <button class="btn btn-back" onclick="prevStep()">Back</button>
+          <button class="btn btn-success" id="createBtn" onclick="createLot()">Create Lot & Go Live</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Success -->
+    <div class="step-panel" id="stepDone">
+      <div class="card" style="text-align:center">
+        <div class="success-icon">&#10003;</div>
+        <div class="success-text">Your lot is live!</div>
+        <div class="success-sub">
+          Sightline is now monitoring your parking lot.<br>
+          Drivers can find your lot in the app immediately.
+        </div>
+        <button class="btn btn-next" onclick="location.href='/operator'" style="margin-top:20px">Go to Dashboard</button>
+        <button class="btn btn-back" onclick="location.href='/onboarding'" style="margin-top:8px">Add another lot</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Scroll reveal observer
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.card').forEach(card => revealObserver.observe(card));
+
+    // Re-observe cards when steps change
+    function revealCards() {
+      setTimeout(() => {
+        document.querySelectorAll('.step-panel.active .card').forEach(card => {
+          card.classList.remove('visible');
+          void card.offsetWidth;
+          revealObserver.observe(card);
+        });
+      }, 50);
+    }
+
+    let currentStep = 0;
+    const totalSteps = 4;
+    let createdLotId = null;
+
+    function showStep(n) {
+      for (let i = 0; i < totalSteps; i++) {
+        document.getElementById(`step${i}`).classList.remove('active');
+        const dot = document.getElementById(`dot${i}`);
+        dot.classList.remove('active', 'done');
+        if (i < n) dot.classList.add('done');
+        if (i === n) dot.classList.add('active');
+      }
+      document.getElementById(`step${n}`).classList.add('active');
+      revealCards();
+
+      // Build review on step 4
+      if (n === 3) buildReview();
+    }
+
+    function nextStep() {
+      // Validate current step
+      if (currentStep === 0) {
+        if (!document.getElementById('lotName').value.trim()) {
+          alert('Enter a lot name'); return;
+        }
+      }
+
+      if (currentStep < totalSteps - 1) {
+        currentStep++;
+        showStep(currentStep);
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) {
+        currentStep--;
+        showStep(currentStep);
+      }
+    }
+
+    function useMyLocation() {
+      if (!navigator.geolocation) {
+        alert('Geolocation not supported');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('lotLat').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('lotLon').value = pos.coords.longitude.toFixed(6);
+      }, err => {
+        alert('Could not get location. Make sure location access is allowed.');
+      });
+    }
+
+    async function testCamera() {
+      const url = document.getElementById('camUrl').value.trim();
+      const result = document.getElementById('camTestResult');
+      const status = document.getElementById('camTestStatus');
+
+      if (!url) { alert('Enter a camera URL first'); return; }
+
+      result.style.display = 'block';
+      status.textContent = 'Testing connection...';
+      status.className = 'cam-test-status';
+
+      // We can't directly test RTSP from browser — just validate format
+      if (url.startsWith('rtsp://') || url.startsWith('http://') || url.startsWith('https://')) {
+        status.textContent = 'URL format looks valid. Camera will be tested when connected to the server.';
+        status.classList.add('cam-test-ok');
+      } else {
+        status.textContent = 'Invalid URL format. Should start with rtsp:// or http://';
+        status.classList.add('cam-test-fail');
+      }
+    }
+
+    function buildReview() {
+      const name = document.getElementById('lotName').value.trim();
+      const type = document.getElementById('lotType').value;
+      const spots = document.getElementById('lotSpots').value;
+      const paid = document.getElementById('lotPaid').value === 'yes';
+      const rate = document.getElementById('lotRate').value;
+      const address = document.getElementById('lotAddress').value.trim();
+      const lat = document.getElementById('lotLat').value;
+      const lon = document.getElementById('lotLon').value;
+      const camUrl = document.getElementById('camUrl').value.trim();
+      const camName = document.getElementById('camNameInput').value.trim();
+
+      let html = `
+        <div><b>Name:</b> ${name}</div>
+        <div><b>Type:</b> ${type}</div>
+        <div><b>Spots:</b> ${spots}</div>
+        <div><b>Paid:</b> ${paid ? 'Yes ($' + rate + '/hr)' : 'No'}</div>
+      `;
+
+      if (address) html += `<div><b>Address:</b> ${address}</div>`;
+      if (lat && lon) html += `<div><b>GPS:</b> ${lat}, ${lon}</div>`;
+      if (camUrl) html += `<div><b>Camera:</b> ${camName || 'Camera'} — ${camUrl}</div>`;
+      else html += `<div style="color:#eab308">No camera — you can add one later from the dashboard.</div>`;
+
+      document.getElementById('reviewContent').innerHTML = html;
+    }
+
+    async function createLot() {
+      const btn = document.getElementById('createBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+
+      try {
+        const res = await fetch('/api/lots/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('lotName').value.trim(),
+            lot_type: document.getElementById('lotType').value,
+            total_spots: parseInt(document.getElementById('lotSpots').value) || 50,
+            is_paid: document.getElementById('lotPaid').value === 'yes',
+            hourly_rate: parseFloat(document.getElementById('lotRate').value) || 0,
+            latitude: parseFloat(document.getElementById('lotLat').value) || null,
+            longitude: parseFloat(document.getElementById('lotLon').value) || null,
+            address: document.getElementById('lotAddress').value.trim(),
+          })
+        });
+
+        const json = await res.json();
+
+        if (json.ok) {
+          createdLotId = json.lot_id;
+
+          // Add camera if provided
+          const camUrl = document.getElementById('camUrl').value.trim();
+          if (camUrl && createdLotId) {
+            await fetch('/api/cameras/add', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                source: camUrl,
+                lot_id: createdLotId,
+                name: document.getElementById('camNameInput').value.trim() || 'Camera',
+              })
+            });
+          }
+
+          // Show success
+          document.getElementById('step3').classList.remove('active');
+          document.getElementById('stepDone').classList.add('active');
+          document.querySelectorAll('.step-dot').forEach(d => d.classList.add('done'));
+          revealCards();
+        } else {
+          alert(json.message || 'Failed to create lot');
+          btn.disabled = false;
+          btn.textContent = 'Create Lot & Go Live';
+        }
+      } catch(e) {
+        alert('Error creating lot');
+        btn.disabled = false;
+        btn.textContent = 'Create Lot & Go Live';
+      }
+    }
+
+    // Initial reveal
+    revealCards();
+  </script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sightline — Admin Panel</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#000;color:#fff;padding:80px 20px 40px;overflow-x:hidden}
+
+    /* Animated background orbs */
+    .orb{position:fixed;border-radius:50%;filter:blur(120px);opacity:.35;pointer-events:none;z-index:0}
+    .orb-1{width:500px;height:500px;background:radial-gradient(circle,#06b6d4,transparent 70%);top:-120px;left:-100px;animation:drift1 18s ease-in-out infinite alternate}
+    .orb-2{width:400px;height:400px;background:radial-gradient(circle,#3b82f6,transparent 70%);bottom:-80px;right:-80px;animation:drift2 22s ease-in-out infinite alternate}
+    .orb-3{width:300px;height:300px;background:radial-gradient(circle,#8b5cf6,transparent 70%);top:50%;left:60%;animation:drift3 20s ease-in-out infinite alternate}
+    @keyframes drift1{0%{transform:translate(0,0)}100%{transform:translate(80px,60px)}}
+    @keyframes drift2{0%{transform:translate(0,0)}100%{transform:translate(-60px,-80px)}}
+    @keyframes drift3{0%{transform:translate(0,0)}100%{transform:translate(-40px,50px)}}
+
+    .wrap{max-width:1200px;margin:0 auto;position:relative;z-index:1}
+
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+    .brand{display:flex;align-items:center;gap:14px}
+    h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}
+    .subtitle{color:rgba(255,255,255,.4);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-top:3px}
+
+    .btn{padding:10px 20px;border:none;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:none;transition:transform .15s,box-shadow .2s}
+    .btn:hover{transform:translateY(-1px)}
+    .btn-outline{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.5)}
+    .btn-outline:hover{color:#fff;background:rgba(255,255,255,.1)}
+
+    .card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:28px;padding:22px;margin-bottom:16px;box-shadow:0 24px 80px rgba(0,0,0,.4);backdrop-filter:blur(40px);opacity:0;transform:translateY(24px);transition:opacity .5s ease,transform .5s ease}
+    .card.visible{opacity:1;transform:translateY(0)}
+    .section{color:rgba(255,255,255,.3);font-size:11px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:16px;font-weight:700}
+
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+    @media(max-width:768px){.grid-3,.grid-2{grid-template-columns:1fr}}
+
+    /* Stats */
+    .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
+    @media(max-width:768px){.stats{grid-template-columns:repeat(3,1fr)}}
+    .stat-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:16px;text-align:center;backdrop-filter:blur(40px);box-shadow:0 24px 80px rgba(0,0,0,.4);opacity:0;transform:translateY(24px);transition:opacity .5s ease,transform .5s ease}
+    .stat-card.visible{opacity:1;transform:translateY(0)}
+    .stat-num{font-size:30px;font-weight:900;line-height:1}
+    .stat-lbl{font-size:10px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.08em;margin-top:8px}
+
+    /* Tables */
+    table{width:100%;border-collapse:collapse}
+    th{text-align:left;font-size:11px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.06em;padding:10px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+    td{padding:10px 10px;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px}
+    tr:hover td{background:rgba(255,255,255,.02)}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:700}
+    .badge-green{background:rgba(34,197,94,.1);color:#86efac}
+    .badge-red{background:rgba(239,68,68,.1);color:#fca5a5}
+    .badge-blue{background:rgba(59,130,246,.1);color:#93c5fd}
+    .badge-yellow{background:rgba(234,179,8,.1);color:#fde68a}
+
+    .health-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+    .health-ok{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.4)}
+    .health-warn{background:#eab308;box-shadow:0 0 8px rgba(234,179,8,.4)}
+    .health-error{background:#ef4444;box-shadow:0 0 8px rgba(239,68,68,.4)}
+
+    /* Input styles for any future inputs */
+    input,select,textarea{width:100%;padding:13px 16px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#fff;font-size:14px;outline:none;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+    input:focus,select:focus,textarea:focus{border-color:rgba(6,182,212,.4);box-shadow:0 0 0 3px rgba(6,182,212,.1)}
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <nav style="position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(0,0,0,.85);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.06);padding:14px 0">
+    <div style="max-width:1200px;margin:0 auto;padding:0 32px;display:flex;justify-content:space-between;align-items:center">
+      <a href="/" style="font-size:18px;font-weight:800;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff">S</span>Sightline</a>
+      <div style="display:flex;gap:24px;align-items:center">
+        <a href="/" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Home</a>
+        <a href="/camera" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Camera</a>
+        <a href="/operator" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Operator</a>
+        <a href="/analytics" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Analytics</a>
+        <a href="/map" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Map</a>
+        <a href="/app" style="color:rgba(255,255,255,.4);font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">App</a>
+        <a href="/admin" style="color:#fff;font-size:14px;font-weight:600;text-decoration:none;transition:color .2s">Admin</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div>
+          <h1>Admin Panel</h1>
+          <div class="subtitle">System control center</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <a href="/operator" class="btn btn-outline">Operator View</a>
+        <a href="/" class="btn btn-outline">Home</a>
+      </div>
+    </div>
+
+    <!-- System health -->
+    <div class="stats">
+      <div class="stat-card">
+        <div id="sTotal" class="stat-num" style="color:#3b82f6">--</div>
+        <div class="stat-lbl">Total Lots</div>
+      </div>
+      <div class="stat-card">
+        <div id="sSpots" class="stat-num" style="color:#06b6d4">--</div>
+        <div class="stat-lbl">Total Spots</div>
+      </div>
+      <div class="stat-card">
+        <div id="sOpen" class="stat-num" style="color:#22c55e">--</div>
+        <div class="stat-lbl">Open Now</div>
+      </div>
+      <div class="stat-card">
+        <div id="sTaken" class="stat-num" style="color:#ef4444">--</div>
+        <div class="stat-lbl">Taken Now</div>
+      </div>
+      <div class="stat-card">
+        <div id="sCameras" class="stat-num" style="color:#eab308">--</div>
+        <div class="stat-lbl">Cameras</div>
+      </div>
+      <div class="stat-card">
+        <div id="sUsers" class="stat-num" style="color:rgba(255,255,255,.4)">--</div>
+        <div class="stat-lbl">Users</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- All lots -->
+      <div class="card">
+        <div class="section">All lots</div>
+        <table>
+          <thead>
+            <tr><th>Lot</th><th>Type</th><th>Spots</th><th>Occupancy</th><th>Status</th></tr>
+          </thead>
+          <tbody id="lotsTable">
+            <tr><td colspan="5" style="text-align:center;color:rgba(255,255,255,.3)">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- All cameras -->
+      <div class="card">
+        <div class="section">Cameras</div>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Lot</th><th>Frames</th><th>Status</th></tr>
+          </thead>
+          <tbody id="camerasTable">
+            <tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,.3)">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Recent users -->
+      <div class="card">
+        <div class="section">Recent users</div>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Permit</th><th>Joined</th></tr>
+          </thead>
+          <tbody id="usersTable">
+            <tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,.3)">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- System info -->
+      <div class="card">
+        <div class="section">System health</div>
+        <div id="healthInfo" style="font-size:13px;line-height:2.2">
+          Loading...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Scroll reveal observer
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.card, .stat-card').forEach(el => revealObserver.observe(el));
+
+    async function loadAll() {
+      loadLots();
+      loadCameras();
+      loadUsers();
+      loadHealth();
+    }
+
+    async function loadLots() {
+      try {
+        const res = await fetch('/api/lots');
+        const json = await res.json();
+        if (!json.ok) return;
+
+        const availRes = await fetch('/api/availability');
+        const availJson = await availRes.json();
+        const availMap = {};
+        let totalSpots = 0, totalOpen = 0, totalTaken = 0;
+
+        if (availJson.ok && availJson.lots) {
+          availJson.lots.forEach(l => {
+            availMap[l.lot_id] = l;
+            totalSpots += l.total || 0;
+            totalOpen += l.open || 0;
+            totalTaken += l.taken || 0;
+          });
+        }
+
+        document.getElementById('sTotal').textContent = json.lots.length;
+        document.getElementById('sSpots').textContent = totalSpots;
+        document.getElementById('sOpen').textContent = totalOpen;
+        document.getElementById('sTaken').textContent = totalTaken;
+
+        document.getElementById('lotsTable').innerHTML = json.lots.map(lot => {
+          const av = availMap[lot.id] || {};
+          const total = av.total || lot.total_spots || 0;
+          const taken = av.taken || 0;
+          const pct = total > 0 ? Math.round((taken / total) * 100) : 0;
+          const badge = pct > 85 ? 'badge-red' : pct > 50 ? 'badge-yellow' : 'badge-green';
+          return `<tr>
+            <td><b>${lot.name}</b></td>
+            <td><span class="badge badge-blue">${lot.lot_type}</span></td>
+            <td>${total}</td>
+            <td>${pct}%</td>
+            <td><span class="badge ${badge}">${pct > 85 ? 'FULL' : pct > 50 ? 'BUSY' : 'OK'}</span></td>
+          </tr>`;
+        }).join('');
+      } catch(e) {}
+    }
+
+    async function loadCameras() {
+      try {
+        const res = await fetch('/api/cameras');
+        const json = await res.json();
+
+        document.getElementById('sCameras').textContent = json.cameras ? json.cameras.length : 0;
+
+        if (!json.cameras || json.cameras.length === 0) {
+          document.getElementById('camerasTable').innerHTML = '<tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,.3)">No cameras</td></tr>';
+          return;
+        }
+
+        document.getElementById('camerasTable').innerHTML = json.cameras.map(cam => `
+          <tr>
+            <td><b>${cam.name}</b></td>
+            <td>Lot ${cam.lot_id}</td>
+            <td>${cam.frame_count}</td>
+            <td>
+              <span class="health-dot ${cam.connected ? 'health-ok' : 'health-error'}"></span>
+              ${cam.connected ? 'Online' : 'Offline'}
+            </td>
+          </tr>
+        `).join('');
+      } catch(e) {}
+    }
+
+    async function loadUsers() {
+      try {
+        // We need a users API — use a simple endpoint
+        const res = await fetch('/api/admin/users');
+        const json = await res.json();
+
+        document.getElementById('sUsers').textContent = json.total || 0;
+
+        if (!json.users || json.users.length === 0) {
+          document.getElementById('usersTable').innerHTML = '<tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,.3)">No users</td></tr>';
+          return;
+        }
+
+        document.getElementById('usersTable').innerHTML = json.users.slice(0, 20).map(u => `
+          <tr>
+            <td><b>${u.name}</b></td>
+            <td>${u.email}</td>
+            <td><span class="badge badge-blue">${u.permit_type || 'none'}</span></td>
+            <td>${new Date(u.created_at).toLocaleDateString()}</td>
+          </tr>
+        `).join('');
+      } catch(e) {
+        document.getElementById('usersTable').innerHTML = '<tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,.3)">Could not load users</td></tr>';
+      }
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/health');
+        const json = await res.json();
+
+        document.getElementById('healthInfo').innerHTML = `
+          <div><span class="health-dot health-ok"></span> Server: <b>Running</b></div>
+          <div><span class="health-dot ${json.calibrated ? 'health-ok' : 'health-warn'}"></span> AI Model: <b>${json.calibrated ? 'Active' : 'Standby'}</b></div>
+          <div><span class="health-dot health-ok"></span> Database: <b>Connected</b></div>
+          <div><span class="health-dot health-ok"></span> Frame rate: <b>${json.cars_detected || 0} cars/frame</b></div>
+          <div style="margin-top:10px;color:rgba(255,255,255,.3);font-size:11px">
+            Version: 1.0.0 | Model: yolo11n + parking_spot<br>
+            Uptime: ${new Date().toLocaleString()}
+          </div>
+        `;
+      } catch(e) {
+        document.getElementById('healthInfo').innerHTML = '<div><span class="health-dot health-error"></span> Could not reach server</div>';
+      }
+    }
+
+    setInterval(loadAll, 10000);
+    loadAll();
+  </script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sightline — Never Circle for Parking Again</title>
+  <meta name="description" content="AI-powered real-time parking availability. Find open spots instantly. Free for drivers." />
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;background:#000;color:#fff;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+    a{text-decoration:none;color:inherit}
+
+    /* Nav */
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 0;transition:background .3s}
+    nav.scrolled{background:rgba(0,0,0,.85);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.06)}
+    .nav-inner{max-width:1200px;margin:0 auto;padding:0 32px;display:flex;justify-content:space-between;align-items:center}
+    .nav-brand{font-size:20px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+    .nav-brand span{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:14px}
+    .nav-links{display:flex;gap:32px;align-items:center}
+    .nav-links a{font-size:14px;color:rgba(255,255,255,.6);font-weight:500;transition:color .2s}
+    .nav-links a:hover{color:#fff}
+    .nav-cta{padding:10px 22px;border-radius:999px;background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;font-weight:700;font-size:13px;transition:transform .2s,box-shadow .2s}
+    .nav-cta:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(59,130,246,.3)}
+    @media(max-width:768px){.nav-links{display:none}}
+
+    /* Hero */
+    .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:120px 24px 80px;position:relative;overflow:hidden}
+    .hero::before{content:'';position:absolute;top:50%;left:50%;width:800px;height:800px;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(59,130,246,.08) 0%,transparent 70%);pointer-events:none}
+    .hero-tag{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:13px;color:rgba(255,255,255,.7);margin-bottom:28px}
+    .hero-tag .dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:blink 2s infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+    .hero h1{font-size:clamp(40px,7vw,80px);font-weight:900;line-height:1.05;letter-spacing:-.03em;max-width:900px;margin-bottom:24px}
+    .hero h1 em{font-style:normal;background:linear-gradient(135deg,#22c55e,#06b6d4,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .hero p{font-size:clamp(16px,2vw,20px);color:rgba(255,255,255,.5);max-width:560px;line-height:1.6;margin-bottom:40px}
+    .hero-btns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+    .btn-main{padding:16px 36px;border-radius:999px;font-size:16px;font-weight:700;border:none;cursor:pointer;transition:all .2s}
+    .btn-main:hover{transform:translateY(-2px)}
+    .btn-white{background:linear-gradient(135deg,#22c55e,#06b6d4);color:#fff;box-shadow:0 10px 40px rgba(34,197,94,.2)}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.15);color:#fff}
+    .btn-ghost:hover{background:rgba(255,255,255,.05)}
+
+    /* Scroll indicator */
+    .scroll-hint{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,.3);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+    .scroll-arrow{width:20px;height:20px;border-right:2px solid rgba(255,255,255,.3);border-bottom:2px solid rgba(255,255,255,.3);transform:rotate(45deg);animation:bounce 2s infinite}
+    @keyframes bounce{0%,100%{transform:translateY(0) rotate(45deg)}50%{transform:translateY(8px) rotate(45deg)}}
+
+    /* Section base */
+    section{padding:100px 24px}
+    .container{max-width:1100px;margin:0 auto}
+    .section-label{font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:rgba(255,255,255,.35);font-weight:700;margin-bottom:16px}
+    .section-title{font-size:clamp(28px,4vw,48px);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-bottom:20px}
+    .section-sub{font-size:17px;color:rgba(255,255,255,.45);max-width:500px;line-height:1.6}
+
+    /* Awareness section — the killer feature */
+    .awareness{background:#000;position:relative}
+    .awareness::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 30% 50%,rgba(6,182,212,.06) 0%,transparent 60%)}
+    .awareness-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;margin-top:48px}
+    @media(max-width:768px){.awareness-grid{grid-template-columns:1fr;gap:32px}}
+    .awareness-demo{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:32px;font-family:monospace}
+    .demo-line{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);display:flex;justify-content:space-between;align-items:center;font-size:14px}
+    .demo-line:last-child{border-bottom:none}
+    .demo-name{color:rgba(255,255,255,.7)}
+    .demo-status{font-weight:700;padding:4px 12px;border-radius:6px;font-size:12px}
+    .demo-full{background:rgba(239,68,68,.15);color:#fca5a5}
+    .demo-busy{background:rgba(234,179,8,.15);color:#fde68a}
+    .demo-open{background:rgba(34,197,94,.15);color:#86efac}
+    .demo-msg{margin-top:16px;padding:14px;border-radius:12px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.15);font-size:13px;color:#86efac;font-family:-apple-system,sans-serif}
+
+    /* How it works */
+    .how{background:rgba(255,255,255,.02)}
+    .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin-top:48px}
+    @media(max-width:768px){.steps{grid-template-columns:1fr 1fr;gap:20px}}
+    @media(max-width:480px){.steps{grid-template-columns:1fr}}
+    .step{position:relative}
+    .step-num{font-size:64px;font-weight:900;color:rgba(255,255,255,.04);line-height:1;margin-bottom:12px}
+    .step h3{font-size:16px;font-weight:700;margin-bottom:6px}
+    .step p{font-size:14px;color:rgba(255,255,255,.4);line-height:1.5}
+
+    /* Two audiences */
+    .audiences{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:48px}
+    @media(max-width:768px){.audiences{grid-template-columns:1fr}}
+    .audience-card{border-radius:24px;padding:40px 32px;position:relative;overflow:hidden;transition:transform .3s}
+    .audience-card:hover{transform:translateY(-4px)}
+    .audience-drivers{background:linear-gradient(135deg,rgba(34,197,94,.08),rgba(6,182,212,.06));border:1px solid rgba(34,197,94,.12)}
+    .audience-operators{background:linear-gradient(135deg,rgba(59,130,246,.08),rgba(139,92,246,.06));border:1px solid rgba(59,130,246,.12)}
+    .audience-tag{font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin-bottom:12px}
+    .audience-drivers .audience-tag{color:#22c55e}
+    .audience-operators .audience-tag{color:#3b82f6}
+    .audience-card h3{font-size:24px;font-weight:800;margin-bottom:8px}
+    .audience-card p{font-size:15px;color:rgba(255,255,255,.5);line-height:1.6;margin-bottom:20px}
+    .audience-features{list-style:none}
+    .audience-features li{padding:6px 0;font-size:14px;color:rgba(255,255,255,.6);display:flex;align-items:center;gap:8px}
+    .audience-features li::before{content:'+';font-weight:800;color:rgba(255,255,255,.3)}
+    .audience-btn{display:inline-block;margin-top:20px;padding:12px 28px;border-radius:999px;font-weight:700;font-size:14px;transition:all .2s}
+    .audience-btn:hover{transform:translateY(-2px)}
+    .btn-green{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);color:#86efac}
+    .btn-blue{background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:#93c5fd}
+
+    /* Stats */
+    .stats-section{text-align:center}
+    .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:48px}
+    @media(max-width:768px){.stats-grid{grid-template-columns:1fr}}
+    .stat-item .stat-num{font-size:48px;font-weight:900;letter-spacing:-.02em;background:linear-gradient(135deg,#22c55e,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .stat-item .stat-desc{font-size:15px;color:rgba(255,255,255,.4);margin-top:4px}
+
+    /* CTA */
+    .cta{text-align:center;padding:120px 24px;position:relative}
+    .cta::before{content:'';position:absolute;top:50%;left:50%;width:600px;height:600px;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(34,197,94,.06) 0%,transparent 70%);pointer-events:none}
+    .cta h2{font-size:clamp(32px,5vw,56px);font-weight:900;letter-spacing:-.03em;margin-bottom:16px}
+    .cta p{font-size:17px;color:rgba(255,255,255,.4);margin-bottom:36px}
+    .cta-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+
+    /* Footer */
+    footer{padding:40px 24px;text-align:center;border-top:1px solid rgba(255,255,255,.04);color:rgba(255,255,255,.25);font-size:13px}
+
+    /* ===== MOTION & ANIMATIONS ===== */
+
+    /* Scroll reveal — elements fade up as they enter viewport */
+    .reveal{opacity:0;transform:translateY(40px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+    .reveal.visible{opacity:1;transform:translateY(0)}
+    .reveal-delay-1{transition-delay:.1s}
+    .reveal-delay-2{transition-delay:.2s}
+    .reveal-delay-3{transition-delay:.3s}
+    .reveal-delay-4{transition-delay:.4s}
+
+    /* Hero entrance animation */
+    .hero-tag{opacity:0;transform:translateY(20px);animation:fadeUp .8s .2s cubic-bezier(.16,1,.3,1) forwards}
+    .hero h1{opacity:0;transform:translateY(30px);animation:fadeUp .8s .4s cubic-bezier(.16,1,.3,1) forwards}
+    .hero p{opacity:0;transform:translateY(20px);animation:fadeUp .8s .6s cubic-bezier(.16,1,.3,1) forwards}
+    .hero-btns{opacity:0;transform:translateY(20px);animation:fadeUp .8s .8s cubic-bezier(.16,1,.3,1) forwards}
+    @keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+
+    /* Animated logo in nav */
+    .nav-brand span{transition:transform .3s,box-shadow .3s}
+    .nav-brand:hover span{transform:rotate(10deg) scale(1.1);box-shadow:0 0 20px rgba(6,182,212,.4)}
+
+    /* Hero glow — moves with mouse */
+    .hero-glow{position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,.12) 0%,rgba(6,182,212,.06) 30%,transparent 70%);pointer-events:none;transition:transform .3s ease-out;filter:blur(40px)}
+
+    /* Floating particles in hero */
+    .particles{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none}
+    .particle{position:absolute;width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.15);animation:float linear infinite}
+    @keyframes float{0%{transform:translateY(100vh) scale(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-100px) scale(1);opacity:0}}
+
+    /* Awareness demo — staggered entry */
+    .demo-line{opacity:0;transform:translateX(-20px);transition:all .5s cubic-bezier(.16,1,.3,1)}
+    .awareness-demo.visible .demo-line:nth-child(1){opacity:1;transform:translateX(0);transition-delay:.1s}
+    .awareness-demo.visible .demo-line:nth-child(2){opacity:1;transform:translateX(0);transition-delay:.2s}
+    .awareness-demo.visible .demo-line:nth-child(3){opacity:1;transform:translateX(0);transition-delay:.3s}
+    .awareness-demo.visible .demo-line:nth-child(4){opacity:1;transform:translateX(0);transition-delay:.4s}
+    .awareness-demo.visible .demo-msg{opacity:1;transform:translateX(0);transition-delay:.6s}
+    .demo-msg{opacity:0;transform:translateX(-20px);transition:all .5s cubic-bezier(.16,1,.3,1)}
+
+    /* Step numbers — count up effect */
+    .step{opacity:0;transform:translateY(30px);transition:all .6s cubic-bezier(.16,1,.3,1)}
+    .steps.visible .step:nth-child(1){opacity:1;transform:translateY(0);transition-delay:.1s}
+    .steps.visible .step:nth-child(2){opacity:1;transform:translateY(0);transition-delay:.2s}
+    .steps.visible .step:nth-child(3){opacity:1;transform:translateY(0);transition-delay:.3s}
+    .steps.visible .step:nth-child(4){opacity:1;transform:translateY(0);transition-delay:.4s}
+
+    /* Audience cards — slide in from sides */
+    .audience-drivers{opacity:0;transform:translateX(-40px);transition:all .7s cubic-bezier(.16,1,.3,1)}
+    .audience-operators{opacity:0;transform:translateX(40px);transition:all .7s cubic-bezier(.16,1,.3,1) .15s}
+    .audiences.visible .audience-drivers{opacity:1;transform:translateX(0)}
+    .audiences.visible .audience-operators{opacity:1;transform:translateX(0)}
+
+    /* Stats — counter animation */
+    .stat-num{opacity:0;transform:scale(.8);transition:all .6s cubic-bezier(.16,1,.3,1)}
+    .stats-grid.visible .stat-item:nth-child(1) .stat-num{opacity:1;transform:scale(1);transition-delay:.1s}
+    .stats-grid.visible .stat-item:nth-child(2) .stat-num{opacity:1;transform:scale(1);transition-delay:.2s}
+    .stats-grid.visible .stat-item:nth-child(3) .stat-num{opacity:1;transform:scale(1);transition-delay:.3s}
+
+    /* CTA glow pulse */
+    .cta::before{animation:ctaPulse 4s ease-in-out infinite}
+    @keyframes ctaPulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}}
+  </style>
+</head>
+<body>
+
+  <nav id="nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-brand"><span>S</span> Sightline</a>
+      <div class="nav-links">
+        <a href="#awareness">How it works</a>
+        <a href="#audiences">Features</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/operator">Operators</a>
+        <a href="/login">Sign in</a>
+        <a href="/signup" class="nav-cta">Get started free</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="hero">
+    <div class="hero-glow" id="heroGlow"></div>
+    <div class="particles" id="particles"></div>
+    <div class="hero-tag"><span class="dot"></span> AI-powered parking intelligence</div>
+    <h1>Stop wasting time.<br>Find parking <em>instantly.</em></h1>
+    <p>Sightline tells you exactly where to park — and warns you before you drive to a full lot. Free for everyone.</p>
+    <div class="hero-btns">
+      <a href="/signup" class="btn-main btn-white">Get started — it's free</a>
+      <a href="/pricing" class="btn-main btn-ghost">For business</a>
+    </div>
+    <div class="scroll-hint">
+      <div class="scroll-arrow"></div>
+    </div>
+  </section>
+
+  <!-- Awareness -->
+  <section class="awareness" id="awareness">
+    <div class="container">
+      <div class="section-label">Real-time awareness</div>
+      <div class="section-title">Know before you go.</div>
+      <div class="section-sub">Sightline sees every lot in your area. It tells you which are full and where to go instead — before you waste the trip.</div>
+
+      <div class="awareness-grid">
+        <div>
+          <div class="awareness-demo">
+            <div class="demo-line"><span class="demo-name">Parking Deck A</span><span class="demo-status demo-full">98% Full</span></div>
+            <div class="demo-line"><span class="demo-name">Commuter Lot B</span><span class="demo-status demo-busy">72% Full</span></div>
+            <div class="demo-line"><span class="demo-name">Visitor Garage C</span><span class="demo-status demo-open">23% Full</span></div>
+            <div class="demo-line"><span class="demo-name">Faculty Lot D</span><span class="demo-status demo-open">15% Full</span></div>
+            <div class="demo-msg">Deck A is packed. Head to Visitor Garage C — 42 spots open, 2 min away.</div>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:22px;font-weight:800;margin-bottom:12px">Stop driving to full lots.</h3>
+          <p class="awareness-text" style="line-height:1.7;font-size:15px;margin-bottom:16px;color:rgba(255,255,255,.45)">
+            Every day, millions of people drive to a parking lot, find it full, drive to another one, find it full, and repeat. That wastes time, gas, and creates unnecessary traffic and CO2 emissions.
+          </p>
+          <p class="awareness-text" style="line-height:1.7;font-size:15px;color:rgba(255,255,255,.45)">
+            Sightline monitors every lot in real time using AI cameras. Before you even start driving, the app tells you exactly which lots have space and guides you to the nearest open spot. Universities, malls, cities, airports — anywhere with parking.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Animated Demo -->
+  <section style="padding:80px 24px;overflow:hidden">
+    <div class="container">
+      <div class="section-label" style="text-align:center">See it in action</div>
+      <div class="section-title" style="text-align:center;max-width:600px;margin:0 auto 48px">From full lot to parked in seconds.</div>
+
+      <div id="demoWrap" style="position:relative;max-width:900px;margin:0 auto;height:480px;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);overflow:hidden">
+
+        <!-- Phone frame -->
+        <div id="phoneFrame" style="position:absolute;right:40px;top:50%;transform:translateY(-50%);width:220px;height:420px;border-radius:28px;background:rgba(0,0,0,.8);border:2px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden;z-index:2">
+          <div style="height:28px;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center">
+            <div style="width:50px;height:4px;border-radius:2px;background:rgba(255,255,255,.15)"></div>
+          </div>
+          <div id="phoneScreen" style="padding:12px;height:calc(100% - 28px);overflow:hidden;transition:all .5s">
+            <!-- Screen 1: Searching -->
+            <div id="screen1" style="opacity:1;transition:opacity .5s">
+              <div style="font-size:13px;font-weight:800;margin-bottom:8px">Sightline</div>
+              <div style="font-size:10px;color:rgba(255,255,255,.4);margin-bottom:12px">Find parking</div>
+              <div id="phoneBtn" style="padding:10px;border-radius:12px;background:linear-gradient(135deg,#22c55e,#06b6d4);text-align:center;font-size:11px;font-weight:700;margin-bottom:10px;cursor:default">Guide me to a spot</div>
+              <div id="phoneLots" style="font-size:9px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px">Nearby</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parking lot visualization -->
+        <div id="lotViz" style="position:absolute;left:30px;top:50%;transform:translateY(-50%);width:560px;height:360px;z-index:1">
+          <div style="font-size:11px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px">Live camera feed — Parking Deck A</div>
+          <div id="lotGrid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px"></div>
+          <div id="lotCounter" style="margin-top:12px;font-size:13px;font-weight:700;color:rgba(255,255,255,.5)"></div>
+        </div>
+
+        <!-- Animated path line -->
+        <svg id="pathSvg" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:3;pointer-events:none">
+          <path id="guidePath" d="" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="8 4" opacity="0"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Animated Demo 2: City-wide awareness routing -->
+  <section style="padding:80px 24px;overflow:hidden">
+    <div class="container">
+      <div class="section-label" style="text-align:center">Smart routing</div>
+      <div class="section-title" style="text-align:center;max-width:650px;margin:0 auto 48px">Every driver goes to the right lot. Automatically.</div>
+
+      <div id="cityWrap" style="position:relative;max-width:900px;margin:0 auto;height:440px;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);overflow:hidden">
+
+        <!-- Lots on the map -->
+        <div id="cityLotA" class="city-lot" style="position:absolute;left:80px;top:60px;width:180px">
+          <div class="city-lot-name">Parking Deck A</div>
+          <div class="city-lot-bar"><div id="cityBarA" class="city-lot-fill" style="width:95%"></div></div>
+          <div class="city-lot-status" id="cityStatusA">95% Full</div>
+          <div class="city-lot-badge city-badge-full" id="cityBadgeA">AVOID</div>
+        </div>
+
+        <div id="cityLotB" class="city-lot" style="position:absolute;left:400px;top:50px;width:180px">
+          <div class="city-lot-name">Commuter Lot B</div>
+          <div class="city-lot-bar"><div id="cityBarB" class="city-lot-fill" style="width:40%"></div></div>
+          <div class="city-lot-status" id="cityStatusB">40% Full</div>
+          <div class="city-lot-badge city-badge-open" id="cityBadgeB">12 OPEN</div>
+        </div>
+
+        <div id="cityLotC" class="city-lot" style="position:absolute;left:680px;top:80px;width:180px">
+          <div class="city-lot-name">Visitor Garage C</div>
+          <div class="city-lot-bar"><div id="cityBarC" class="city-lot-fill" style="width:25%"></div></div>
+          <div class="city-lot-status" id="cityStatusC">25% Full</div>
+          <div class="city-lot-badge city-badge-open" id="cityBadgeC">28 OPEN</div>
+        </div>
+
+        <!-- Drivers -->
+        <div id="driver1" class="city-driver" style="left:150px;top:350px">
+          <div class="driver-dot"></div>
+          <div class="driver-label">Driver 1</div>
+        </div>
+        <div id="driver2" class="city-driver" style="left:450px;top:370px">
+          <div class="driver-dot"></div>
+          <div class="driver-label">Driver 2</div>
+        </div>
+        <div id="driver3" class="city-driver" style="left:700px;top:340px">
+          <div class="driver-dot"></div>
+          <div class="driver-label">Driver 3</div>
+        </div>
+
+        <!-- Route paths -->
+        <svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1">
+          <path id="route1" d="" stroke="#ef4444" stroke-width="2" fill="none" stroke-dasharray="6 4" opacity="0"/>
+          <path id="route1b" d="" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="6 4" opacity="0"/>
+          <path id="route2" d="" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="6 4" opacity="0"/>
+          <path id="route3" d="" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="6 4" opacity="0"/>
+        </svg>
+
+        <!-- Alert popup -->
+        <div id="cityAlert" class="city-alert" style="display:none">
+          <div class="city-alert-icon">!</div>
+          <div class="city-alert-text"></div>
+        </div>
+      </div>
+
+      <style>
+        .city-lot{padding:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;z-index:2;position:relative;transition:all .5s}
+        .city-lot-name{font-size:12px;font-weight:700;margin-bottom:6px}
+        .city-lot-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:4px}
+        .city-lot-fill{height:100%;border-radius:2px;transition:width 1s,background 1s}
+        .city-lot-status{font-size:11px;color:rgba(255,255,255,.4)}
+        .city-lot-badge{position:absolute;top:-8px;right:10px;font-size:9px;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:.04em;transition:all .5s}
+        .city-badge-full{background:rgba(239,68,68,.15);color:#fca5a5}
+        .city-badge-open{background:rgba(34,197,94,.15);color:#86efac}
+        .city-driver{position:absolute;z-index:3;transition:all 1.5s cubic-bezier(.4,0,.2,1);text-align:center}
+        .driver-dot{width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#06b6d4,#3b82f6);margin:0 auto 4px;box-shadow:0 0 12px rgba(59,130,246,.4);transition:all .5s}
+        .driver-label{font-size:10px;color:rgba(255,255,255,.5);font-weight:600;white-space:nowrap}
+        .city-alert{position:absolute;left:50%;top:220px;transform:translateX(-50%);z-index:10;background:rgba(0,0,0,.85);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 20px;display:flex;align-items:center;gap:10px;white-space:nowrap;transition:all .4s;box-shadow:0 8px 32px rgba(0,0,0,.3)}
+        .city-alert-icon{width:24px;height:24px;border-radius:50%;background:rgba(239,68,68,.15);color:#fca5a5;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0}
+        .city-alert-text{font-size:12px;font-weight:600}
+        .city-driver.arrived .driver-dot{background:linear-gradient(135deg,#22c55e,#06b6d4);box-shadow:0 0 16px rgba(34,197,94,.5)}
+        .city-driver.redirected .driver-dot{background:linear-gradient(135deg,#eab308,#f59e0b);box-shadow:0 0 16px rgba(234,179,8,.4)}
+      </style>
+    </div>
+  </section>
+
+  <!-- Animated Demo 3: In-lot spot assignment -->
+  <section style="padding:80px 24px;overflow:hidden">
+    <div class="container">
+      <div class="section-label" style="text-align:center">Fair spot assignment</div>
+      <div class="section-title" style="text-align:center;max-width:650px;margin:0 auto 48px">Closest driver, closest spot. No fighting.</div>
+
+      <div id="assignWrap" style="position:relative;max-width:900px;margin:0 auto;height:460px;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);overflow:hidden">
+
+        <!-- Lot layout label -->
+        <div style="position:absolute;top:14px;left:20px;font-size:11px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em;z-index:5">Commuter Lot B — Top View</div>
+
+        <!-- Entrance -->
+        <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;color:rgba(255,255,255,.25);text-transform:uppercase;letter-spacing:.15em;z-index:5">Entrance</div>
+        <div style="position:absolute;bottom:28px;left:50%;transform:translateX(-50%);width:60px;height:2px;background:rgba(255,255,255,.15);border-radius:1px;z-index:5"></div>
+
+        <!-- Parking rows -->
+        <div id="assignGrid" style="position:absolute;top:50px;left:50%;transform:translateX(-50%);z-index:2"></div>
+
+        <!-- Aisle labels -->
+        <div id="aisleLabel" style="position:absolute;top:195px;left:50%;transform:translateX(-50%);font-size:9px;color:rgba(255,255,255,.12);letter-spacing:.15em;text-transform:uppercase;z-index:1">Driving Aisle</div>
+
+        <!-- Two drivers -->
+        <div id="carA" class="assign-car" style="left:250px;bottom:50px">
+          <div class="car-icon" style="background:linear-gradient(135deg,#3b82f6,#6366f1)"></div>
+          <div class="car-label">Car A</div>
+          <div class="car-dist" id="distA">120m away</div>
+        </div>
+        <div id="carB" class="assign-car" style="left:600px;bottom:50px">
+          <div class="car-icon" style="background:linear-gradient(135deg,#f59e0b,#ef4444)"></div>
+          <div class="car-label">Car B</div>
+          <div class="car-dist" id="distB">280m away</div>
+        </div>
+
+        <!-- Route paths -->
+        <svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:3">
+          <path id="routeA" d="" stroke="#3b82f6" stroke-width="2.5" fill="none" stroke-dasharray="8 5" opacity="0" style="transition:opacity .5s"/>
+          <path id="routeB" d="" stroke="#f59e0b" stroke-width="2.5" fill="none" stroke-dasharray="8 5" opacity="0" style="transition:opacity .5s"/>
+        </svg>
+
+        <!-- Notification popups -->
+        <div id="notifA" class="assign-notif" style="display:none;left:160px;bottom:110px;border-color:rgba(59,130,246,.2)">
+          <div id="notifAText" style="color:#93c5fd"></div>
+        </div>
+        <div id="notifB" class="assign-notif" style="display:none;left:510px;bottom:110px;border-color:rgba(245,158,11,.2)">
+          <div id="notifBText" style="color:#fde68a"></div>
+        </div>
+
+        <style>
+          #assignGrid{display:flex;flex-direction:column;gap:40px}
+          .assign-row{display:flex;gap:6px}
+          .assign-spot{width:52px;height:28px;border-radius:5px;border:1px solid rgba(255,255,255,.08);transition:all .5s;position:relative;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:rgba(255,255,255,.2)}
+          .assign-spot.taken{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.2)}
+          .assign-spot.taken::after{content:'';position:absolute;width:30px;height:16px;border-radius:3px;background:rgba(255,255,255,.06)}
+          .assign-spot.open{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.15)}
+          .assign-spot.target-a{background:rgba(59,130,246,.25) !important;border-color:#3b82f6 !important;box-shadow:0 0 16px rgba(59,130,246,.3)}
+          .assign-spot.target-b{background:rgba(245,158,11,.25) !important;border-color:#f59e0b !important;box-shadow:0 0 16px rgba(245,158,11,.3)}
+          .assign-spot.parked-a{background:rgba(59,130,246,.3) !important;border-color:#3b82f6 !important}
+          .assign-spot.parked-b{background:rgba(245,158,11,.3) !important;border-color:#f59e0b !important}
+          .assign-car{position:absolute;z-index:4;text-align:center;transition:all 1.8s cubic-bezier(.4,0,.2,1)}
+          .car-icon{width:20px;height:20px;border-radius:50%;margin:0 auto 4px;box-shadow:0 0 14px rgba(0,0,0,.3);transition:all .5s}
+          .car-label{font-size:10px;font-weight:700;color:rgba(255,255,255,.7)}
+          .car-dist{font-size:9px;color:rgba(255,255,255,.3);margin-top:1px}
+          .assign-notif{position:absolute;z-index:10;background:rgba(0,0,0,.85);backdrop-filter:blur(12px);border:1px solid;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:600;white-space:nowrap;transition:opacity .4s;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+        </style>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="how">
+    <div class="container">
+      <div class="section-label">How it works</div>
+      <div class="section-title">Simple for everyone.</div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <h3>Cameras see the lot</h3>
+          <p>Existing security cameras feed video to Sightline's AI. No new hardware needed.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <h3>AI detects every spot</h3>
+          <p>Custom-trained models identify which spots are taken and which are empty — in real time.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <h3>App guides you there</h3>
+          <p>Open the app, see what's available nearby, and get guided to the best open spot.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">04</div>
+          <h3>Park in seconds</h3>
+          <p>No circling, no guessing. The closest driver gets the closest spot. Fair and fast.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Two audiences -->
+  <section id="audiences">
+    <div class="container">
+      <div class="section-label">Built for two</div>
+      <div class="section-title">Drivers and operators.</div>
+      <div class="section-sub">One platform, two experiences. Drivers park for free. Operators get AI-powered lot management.</div>
+
+      <div class="audiences">
+        <div class="audience-card audience-drivers">
+          <div class="audience-tag">For drivers</div>
+          <h3>Find parking instantly</h3>
+          <p>Open the app, see what's near you, and go straight to an open spot. Always free, no ads.</p>
+          <ul class="audience-features">
+            <li>See nearby lots and real-time availability</li>
+            <li>Get warned about full lots before you drive there</li>
+            <li>Guided to the nearest open spot by GPS</li>
+            <li>Works with Apple Maps and Google Maps</li>
+            <li>View live lot maps with spot status</li>
+          </ul>
+          <a href="/signup" class="audience-btn btn-green">Sign up free</a>
+        </div>
+
+        <div class="audience-card audience-operators">
+          <div class="audience-tag">For parking operators</div>
+          <h3>AI-powered lot management</h3>
+          <p>See your lot's occupancy in real time. Attract more drivers. Make data-driven decisions.</p>
+          <ul class="audience-features">
+            <li>Real-time occupancy monitoring</li>
+            <li>Connects to your existing security cameras</li>
+            <li>Analytics: peak hours, trends, reports</li>
+            <li>Drivers find your lot through the app</li>
+            <li>2-minute setup, no new hardware</li>
+          </ul>
+          <a href="/pricing" class="audience-btn btn-blue">See pricing</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats-section">
+    <div class="container">
+      <div class="section-label">The problem we're solving</div>
+      <div class="section-title" style="text-align:center">Parking is broken.</div>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-num">30 min</div>
+          <div class="stat-desc">Average time wasted searching for parking per trip</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">1B lbs</div>
+          <div class="stat-desc">CO2 emissions from parking searches yearly in the US alone</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">$73B</div>
+          <div class="stat-desc">Lost productivity from time spent looking for parking annually</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta">
+    <h2>Ready to park smarter?</h2>
+    <p>Join Sightline. Find parking in seconds. Save time, fuel, and frustration.</p>
+    <div class="cta-btns">
+      <a href="/signup" class="btn-main btn-white">Get started — it's free</a>
+      <a href="/pricing" class="btn-main btn-ghost">I manage a parking lot</a>
+    </div>
+  </section>
+
+  <footer style="padding:60px 24px 40px;border-top:1px solid rgba(255,255,255,.04)">
+    <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px">
+      <div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#06b6d4,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff">S</span> Sightline</div>
+        <p style="color:rgba(255,255,255,.3);font-size:13px;line-height:1.6;max-width:280px">AI-powered parking intelligence. Find spots instantly. Save time, fuel, and frustration.</p>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:14px">Drivers</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <a href="/signup" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Sign up free</a>
+          <a href="/app" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Open app</a>
+          <a href="/map" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Lot map</a>
+          <a href="/login" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Sign in</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:14px">Operators</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <a href="/operator" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Dashboard</a>
+          <a href="/onboarding" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Set up a lot</a>
+          <a href="/analytics" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Analytics</a>
+          <a href="/camera" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Camera view</a>
+          <a href="/pricing" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Pricing</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:14px">Admin</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <a href="/admin" style="color:rgba(255,255,255,.5);font-size:13px;font-weight:500;transition:color .2s">Admin panel</a>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:40px;color:rgba(255,255,255,.2);font-size:12px">&copy; 2026 Sightline, Inc. All rights reserved.</div>
+  </footer>
+
+  <script>
+    // Force scroll to top on page load
+    if (window.location.hash === '' || window.location.hash === '#') {
+      window.scrollTo(0, 0);
+    }
+    history.scrollRestoration = 'manual';
+
+    // Nav scroll effect
+    window.addEventListener('scroll', () => {
+      document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 50);
+    });
+
+    // ===== SCROLL REVEAL =====
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+
+    // Observe all animated elements
+    document.querySelectorAll('.awareness-demo, .steps, .audiences, .stats-grid, .section-label, .section-title, .section-sub').forEach(el => {
+      observer.observe(el);
+    });
+    // Add reveal class to section labels/titles
+    document.querySelectorAll('.section-label, .section-title, .section-sub').forEach(el => {
+      el.classList.add('reveal');
+    });
+
+    // ===== HERO GLOW — follows mouse =====
+    const glow = document.getElementById('heroGlow');
+    const hero = document.getElementById('hero');
+    hero.addEventListener('mousemove', (e) => {
+      const rect = hero.getBoundingClientRect();
+      const x = e.clientX - rect.left - 300;
+      const y = e.clientY - rect.top - 300;
+      glow.style.transform = `translate(${x}px, ${y}px)`;
+    });
+
+    // ===== FLOATING PARTICLES =====
+    const particlesEl = document.getElementById('particles');
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = Math.random() * 100 + '%';
+      p.style.animationDuration = (8 + Math.random() * 12) + 's';
+      p.style.animationDelay = Math.random() * 10 + 's';
+      p.style.width = p.style.height = (2 + Math.random() * 3) + 'px';
+      particlesEl.appendChild(p);
+    }
+
+    // ===== ANIMATED DEMO =====
+    (function() {
+      const grid = document.getElementById('lotGrid');
+      const counter = document.getElementById('lotCounter');
+      const phoneLots = document.getElementById('phoneLots');
+      const phoneBtn = document.getElementById('phoneBtn');
+      const guidePath = document.getElementById('guidePath');
+      if (!grid) return;
+
+      // Create 32 parking spots (4 rows x 8 cols)
+      const spots = [];
+      for (let i = 0; i < 32; i++) {
+        const spot = document.createElement('div');
+        spot.style.cssText = 'height:32px;border-radius:4px;border:1px solid rgba(255,255,255,.08);transition:all .4s;background:rgba(34,197,94,.15);';
+        spot.dataset.occupied = '0';
+        grid.appendChild(spot);
+        spots.push(spot);
+      }
+
+      let phase = 0;
+      let targetSpot = -1;
+
+      function setOccupied(idx, occupied) {
+        spots[idx].dataset.occupied = occupied ? '1' : '0';
+        spots[idx].style.background = occupied ? 'rgba(239,68,68,.2)' : 'rgba(34,197,94,.15)';
+        spots[idx].style.borderColor = occupied ? 'rgba(239,68,68,.3)' : 'rgba(34,197,94,.2)';
+      }
+
+      function countOpen() {
+        return spots.filter(s => s.dataset.occupied === '0').length;
+      }
+
+      function updateCounter() {
+        const open = countOpen();
+        const taken = 32 - open;
+        counter.textContent = `${taken} taken · ${open} open · ${Math.round(taken/32*100)}% full`;
+        counter.style.color = taken > 28 ? '#fca5a5' : taken > 20 ? '#fde68a' : 'rgba(255,255,255,.5)';
+      }
+
+      // Phase 1: Lot fills up gradually
+      function phase1() {
+        let filled = 0;
+        const order = Array.from({length:32}, (_,i) => i).sort(() => Math.random()-.5);
+        const fillInterval = setInterval(() => {
+          if (filled >= 26) {
+            clearInterval(fillInterval);
+            updateCounter();
+            // Update phone screen
+            phoneLots.innerHTML = `
+              <div style="margin-bottom:6px">
+                <div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:3px"><span style="color:#fff;font-weight:600">Deck A</span><span style="font-weight:700;color:#fca5a5">81%</span></div>
+                <div style="height:3px;border-radius:2px;background:rgba(255,255,255,.1)"><div style="height:100%;width:81%;border-radius:2px;background:#ef4444"></div></div>
+              </div>
+              <div style="margin-bottom:6px">
+                <div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:3px"><span style="color:#fff;font-weight:600">Lot B</span><span style="font-weight:700;color:#86efac">35%</span></div>
+                <div style="height:3px;border-radius:2px;background:rgba(255,255,255,.1)"><div style="height:100%;width:35%;border-radius:2px;background:#22c55e"></div></div>
+              </div>
+            `;
+            setTimeout(phase2, 1500);
+            return;
+          }
+          setOccupied(order[filled], true);
+          filled++;
+          updateCounter();
+        }, 120);
+      }
+
+      // Phase 2: User taps "Guide me" — phone highlights
+      function phase2() {
+        phoneBtn.style.boxShadow = '0 0 20px rgba(34,197,94,.4)';
+        phoneBtn.textContent = 'Searching...';
+        phoneBtn.style.background = 'linear-gradient(135deg,#06b6d4,#3b82f6)';
+
+        setTimeout(() => {
+          // Find an open spot
+          const openSpots = spots.map((s,i) => ({s,i})).filter(x => x.s.dataset.occupied === '0');
+          if (openSpots.length === 0) return;
+          const chosen = openSpots[Math.floor(Math.random() * openSpots.length)];
+          targetSpot = chosen.i;
+
+          // Highlight the chosen spot
+          spots[targetSpot].style.background = 'rgba(59,130,246,.4)';
+          spots[targetSpot].style.borderColor = '#3b82f6';
+          spots[targetSpot].style.boxShadow = '0 0 12px rgba(59,130,246,.4)';
+
+          // Update phone
+          phoneBtn.textContent = 'Spot P' + (targetSpot + 1) + ' found!';
+          phoneBtn.style.background = 'linear-gradient(135deg,#22c55e,#06b6d4)';
+
+          phoneLots.innerHTML = `
+            <div style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:8px;margin-top:6px">
+              <div style="font-size:8px;color:#86efac;text-transform:uppercase;letter-spacing:.1em;font-weight:700">Your spot</div>
+              <div style="font-size:16px;font-weight:900;margin:2px 0">P${targetSpot + 1}</div>
+              <div style="font-size:9px;color:rgba(255,255,255,.4)">Deck A · 2 min away</div>
+            </div>
+          `;
+
+          // Draw guide path
+          const spotEl = spots[targetSpot];
+          const gridRect = grid.getBoundingClientRect();
+          const spotRect = spotEl.getBoundingClientRect();
+          const wrapRect = document.getElementById('demoWrap').getBoundingClientRect();
+
+          const phoneX = wrapRect.width - 40 - 110;
+          const phoneY = wrapRect.height / 2 + 60;
+          const spotX = spotRect.left - wrapRect.left + spotRect.width/2;
+          const spotY = spotRect.top - wrapRect.top + spotRect.height/2;
+
+          guidePath.setAttribute('d', `M${phoneX},${phoneY} C${phoneX-80},${phoneY} ${spotX+80},${spotY} ${spotX},${spotY}`);
+          guidePath.style.opacity = '1';
+          guidePath.style.transition = 'opacity .5s';
+
+          setTimeout(phase3, 3000);
+        }, 1000);
+      }
+
+      // Phase 3: Car arrives — spot turns taken, find new one
+      function phase3() {
+        if (targetSpot >= 0) {
+          setOccupied(targetSpot, true);
+          spots[targetSpot].style.boxShadow = 'none';
+          guidePath.style.opacity = '0';
+        }
+        updateCounter();
+
+        phoneBtn.textContent = 'Parked!';
+        phoneBtn.style.background = 'linear-gradient(135deg,#22c55e,#16a34a)';
+
+        phoneLots.innerHTML = `
+          <div style="text-align:center;padding:8px;margin-top:6px">
+            <div style="font-size:20px;margin-bottom:4px">&#10003;</div>
+            <div style="font-size:10px;color:#86efac;font-weight:700">You're parked</div>
+            <div style="font-size:9px;color:rgba(255,255,255,.4);margin-top:2px">Spot P${targetSpot + 1} · Deck A</div>
+          </div>
+        `;
+
+        // Reset after a pause
+        setTimeout(() => {
+          // Clear all
+          spots.forEach((s, i) => {
+            setOccupied(i, false);
+            s.style.boxShadow = 'none';
+          });
+          guidePath.style.opacity = '0';
+          targetSpot = -1;
+          updateCounter();
+
+          phoneBtn.textContent = 'Guide me to a spot';
+          phoneBtn.style.background = 'linear-gradient(135deg,#22c55e,#06b6d4)';
+          phoneBtn.style.boxShadow = 'none';
+          phoneLots.innerHTML = '<div style="font-size:9px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em">Nearby</div>';
+
+          // Loop
+          setTimeout(phase1, 1000);
+        }, 3500);
+      }
+
+      // Start when visible
+      const demoObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          demoObs.disconnect();
+          updateCounter();
+          setTimeout(phase1, 500);
+        }
+      }, { threshold: 0.3 });
+      demoObs.observe(document.getElementById('demoWrap'));
+    })();
+
+    // ===== SPOT ASSIGNMENT DEMO =====
+    (function() {
+      const wrap = document.getElementById('assignWrap');
+      if (!wrap) return;
+
+      const grid = document.getElementById('assignGrid');
+      const carA = document.getElementById('carA');
+      const carB = document.getElementById('carB');
+      const routeA = document.getElementById('routeA');
+      const routeB = document.getElementById('routeB');
+      const notifA = document.getElementById('notifA');
+      const notifB = document.getElementById('notifB');
+      const notifAText = document.getElementById('notifAText');
+      const notifBText = document.getElementById('notifBText');
+      const distA = document.getElementById('distA');
+      const distB = document.getElementById('distB');
+
+      // Build the lot: 2 rows of 10 spots
+      const layout = [
+        [1,1,1,0,1,1,0,1,1,1], // row 1: 1=taken, 0=open
+        [1,1,0,1,1,1,1,0,1,1], // row 2
+      ];
+      const spotEls = [];
+
+      layout.forEach((row, ri) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'assign-row';
+        rowEl.style.display = 'flex';
+        rowEl.style.gap = '6px';
+        row.forEach((val, ci) => {
+          const s = document.createElement('div');
+          s.className = 'assign-spot ' + (val ? 'taken' : 'open');
+          s.textContent = `${ri === 0 ? 'A' : 'B'}${ci+1}`;
+          s.dataset.row = ri;
+          s.dataset.col = ci;
+          rowEl.appendChild(s);
+          spotEls.push({el: s, row: ri, col: ci, open: !val});
+        });
+        grid.appendChild(rowEl);
+      });
+
+      // Open spots: A4, A7 (row 0, cols 3,6), B3, B8 (row 1, cols 2,7)
+      const openSpots = spotEls.filter(s => s.open);
+      // Target: Car A (closer, left side) → A4 (nearest open on left)
+      // Target: Car B (farther, right side) → B8 (nearest open on right)
+      const spotA = spotEls.find(s => s.row === 0 && s.col === 3); // A4
+      const spotB = spotEls.find(s => s.row === 1 && s.col === 7); // B8
+
+      function showNotif(el, textEl, msg) {
+        textEl.textContent = msg;
+        el.style.display = 'block';
+        el.style.opacity = '1';
+      }
+      function hideNotif(el) {
+        el.style.opacity = '0';
+        setTimeout(() => el.style.display = 'none', 400);
+      }
+
+      function getSpotPos(spotData) {
+        const rect = spotData.el.getBoundingClientRect();
+        const wrapRect = wrap.getBoundingClientRect();
+        return {
+          x: rect.left - wrapRect.left + rect.width/2,
+          y: rect.top - wrapRect.top + rect.height/2,
+        };
+      }
+
+      function runAssign() {
+        // Reset
+        carA.style.left = '250px'; carA.style.bottom = '50px'; carA.style.top = '';
+        carB.style.left = '600px'; carB.style.bottom = '50px'; carB.style.top = '';
+        routeA.style.opacity = '0'; routeB.style.opacity = '0';
+        distA.textContent = '120m away'; distB.textContent = '280m away';
+        spotA.el.className = 'assign-spot open';
+        spotB.el.className = 'assign-spot open';
+        hideNotif(notifA); hideNotif(notifB);
+
+        // Step 1: AI analyzes — Car A is closer
+        setTimeout(() => {
+          showNotif(notifA, notifAText, 'Car A is closer → Spot A4');
+          distA.textContent = 'Nearest!';
+          distA.style.color = '#93c5fd';
+          spotA.el.className = 'assign-spot target-a';
+        }, 800);
+
+        // Step 2: Car A gets route to A4
+        setTimeout(() => {
+          const pos = getSpotPos(spotA);
+          routeA.setAttribute('d', `M270,410 C270,300 ${pos.x},${pos.y+60} ${pos.x},${pos.y}`);
+          routeA.style.opacity = '1';
+        }, 1800);
+
+        // Step 3: Car A drives to spot
+        setTimeout(() => {
+          const pos = getSpotPos(spotA);
+          carA.style.bottom = 'auto';
+          carA.style.top = (pos.y - 10) + 'px';
+          carA.style.left = (pos.x - 20) + 'px';
+        }, 2500);
+
+        // Step 4: Car A parked
+        setTimeout(() => {
+          spotA.el.className = 'assign-spot parked-a';
+          spotA.el.textContent = 'Car A';
+          hideNotif(notifA);
+          routeA.style.opacity = '0';
+          distA.textContent = 'Parked!';
+        }, 4300);
+
+        // Step 5: Now Car B — gets next nearest spot (B8)
+        setTimeout(() => {
+          showNotif(notifB, notifBText, 'Car B → next nearest: Spot B8');
+          distB.textContent = 'Your turn!';
+          distB.style.color = '#fde68a';
+          spotB.el.className = 'assign-spot target-b';
+        }, 5000);
+
+        // Step 6: Car B gets route
+        setTimeout(() => {
+          const pos = getSpotPos(spotB);
+          routeB.setAttribute('d', `M620,410 C620,300 ${pos.x},${pos.y+60} ${pos.x},${pos.y}`);
+          routeB.style.opacity = '1';
+        }, 6000);
+
+        // Step 7: Car B drives to spot
+        setTimeout(() => {
+          const pos = getSpotPos(spotB);
+          carB.style.bottom = 'auto';
+          carB.style.top = (pos.y - 10) + 'px';
+          carB.style.left = (pos.x - 20) + 'px';
+        }, 6700);
+
+        // Step 8: Car B parked
+        setTimeout(() => {
+          spotB.el.className = 'assign-spot parked-b';
+          spotB.el.textContent = 'Car B';
+          hideNotif(notifB);
+          routeB.style.opacity = '0';
+          distB.textContent = 'Parked!';
+        }, 8500);
+
+        // Reset and loop
+        setTimeout(() => {
+          spotA.el.className = 'assign-spot open'; spotA.el.textContent = 'A4';
+          spotB.el.className = 'assign-spot open'; spotB.el.textContent = 'B8';
+          distA.style.color = ''; distB.style.color = '';
+          setTimeout(runAssign, 1500);
+        }, 11000);
+      }
+
+      const assignObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          assignObs.disconnect();
+          setTimeout(runAssign, 500);
+        }
+      }, { threshold: 0.3 });
+      assignObs.observe(wrap);
+    })();
+
+    // ===== CITY-WIDE ROUTING DEMO =====
+    (function() {
+      const wrap = document.getElementById('cityWrap');
+      if (!wrap) return;
+
+      const d1 = document.getElementById('driver1');
+      const d2 = document.getElementById('driver2');
+      const d3 = document.getElementById('driver3');
+      const r1 = document.getElementById('route1');
+      const r1b = document.getElementById('route1b');
+      const r2 = document.getElementById('route2');
+      const r3 = document.getElementById('route3');
+      const alert = document.getElementById('cityAlert');
+      const alertText = document.querySelector('.city-alert-text');
+
+      function showAlert(msg, duration) {
+        alertText.textContent = msg;
+        alert.style.display = 'flex';
+        alert.style.opacity = '1';
+        setTimeout(() => { alert.style.opacity = '0'; setTimeout(() => alert.style.display = 'none', 400); }, duration);
+      }
+
+      function setRoute(el, x1, y1, x2, y2) {
+        const mx = (x1+x2)/2;
+        el.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+      }
+
+      function runCity() {
+        // Reset positions
+        d1.style.left = '150px'; d1.style.top = '350px'; d1.className = 'city-driver';
+        d2.style.left = '450px'; d2.style.top = '370px'; d2.className = 'city-driver';
+        d3.style.left = '700px'; d3.style.top = '340px'; d3.className = 'city-driver';
+        r1.style.opacity = r1b.style.opacity = r2.style.opacity = r3.style.opacity = '0';
+
+        // Step 1: Driver 1 heads toward Deck A (full)
+        setTimeout(() => {
+          setRoute(r1, 170, 350, 170, 130);
+          r1.style.opacity = '1';
+          r1.style.transition = 'opacity .5s';
+          d1.style.top = '250px';
+        }, 500);
+
+        // Step 2: Alert — Deck A is full! Redirecting...
+        setTimeout(() => {
+          showAlert('Deck A is 95% full — redirecting Driver 1 to Lot B', 3000);
+          d1.className = 'city-driver redirected';
+          r1.style.opacity = '0';
+        }, 2000);
+
+        // Step 3: Driver 1 redirects to Lot B
+        setTimeout(() => {
+          setRoute(r1b, 200, 250, 490, 120);
+          r1b.style.opacity = '1';
+          d1.style.left = '460px'; d1.style.top = '160px';
+          d1.className = 'city-driver arrived';
+        }, 3500);
+
+        // Step 4: Driver 2 goes straight to Lot B
+        setTimeout(() => {
+          setRoute(r2, 470, 370, 490, 120);
+          r2.style.opacity = '1';
+          d2.style.top = '160px';
+          d2.className = 'city-driver arrived';
+        }, 4500);
+
+        // Step 5: Driver 3 goes to Garage C (closest)
+        setTimeout(() => {
+          setRoute(r3, 720, 340, 770, 150);
+          r3.style.opacity = '1';
+          d3.style.top = '190px';
+          d3.className = 'city-driver arrived';
+        }, 5500);
+
+        // Step 6: Show success
+        setTimeout(() => {
+          showAlert('All 3 drivers parked — zero time wasted', 3000);
+        }, 6500);
+
+        // Loop
+        setTimeout(() => {
+          r1.style.opacity = r1b.style.opacity = r2.style.opacity = r3.style.opacity = '0';
+          setTimeout(runCity, 1500);
+        }, 10000);
+      }
+
+      const cityObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          cityObs.disconnect();
+          setTimeout(runCity, 500);
+        }
+      }, { threshold: 0.3 });
+      cityObs.observe(wrap);
+    })();
+
+    // ===== SMOOTH SCROLL for anchor links =====
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.querySelector(link.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  </script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

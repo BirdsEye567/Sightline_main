@@ -1,0 +1,9 @@
+__pycache__
+*.pyc
+.git
+.gitignore
+datasets/
+runs/
+*.pt
+!parking_spot.pt
+.DS_Store

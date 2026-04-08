@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sightline — Pricing</title>
+  <meta name="description" content="Simple pricing for parking operators. Drivers are always free." />
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;background:#000;color:#fff;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+    a{text-decoration:none;color:inherit}
+
+    /* Nav — same as landing */
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 0;transition:background .3s}
+    nav.scrolled{background:rgba(0,0,0,.85);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.06)}
+    .nav-inner{max-width:1200px;margin:0 auto;padding:0 32px;display:flex;justify-content:space-between;align-items:center}
+    .nav-brand{font-size:20px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+    .nav-brand span{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:14px}
+    .nav-links{display:flex;gap:32px;align-items:center}
+    .nav-links a{font-size:14px;color:rgba(255,255,255,.6);font-weight:500;transition:color .2s}
+    .nav-links a:hover{color:#fff}
+    .nav-cta{padding:10px 22px;border-radius:999px;background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;font-weight:700;font-size:13px;transition:transform .2s,box-shadow .2s}
+    .nav-cta:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(59,130,246,.3)}
+    @media(max-width:768px){.nav-links{display:none}}
+
+    /* Hero */
+    .hero{text-align:center;padding:140px 24px 60px;max-width:700px;margin:0 auto;position:relative}
+    .hero::before{content:'';position:absolute;top:40%;left:50%;width:600px;height:600px;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(59,130,246,.06) 0%,transparent 70%);pointer-events:none}
+    .hero-tag{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.15);font-size:13px;color:#22c55e;font-weight:600;margin-bottom:28px}
+    .hero-tag .dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:blink 2s infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+    .hero h1{font-size:clamp(36px,5vw,56px);font-weight:900;line-height:1.1;letter-spacing:-.03em;margin-bottom:16px}
+    .hero p{font-size:17px;color:rgba(255,255,255,.45);line-height:1.6;max-width:500px;margin:0 auto}
+
+    /* Plans grid */
+    .plans{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;max-width:1140px;margin:60px auto 0;padding:0 24px}
+    @media(max-width:1024px){.plans{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:600px){.plans{grid-template-columns:1fr}}
+
+    .plan{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:36px 28px;text-align:center;position:relative;transition:border-color .3s,transform .3s}
+    .plan:hover{border-color:rgba(255,255,255,.12);transform:translateY(-4px)}
+    .plan.featured{border-color:rgba(59,130,246,.3);box-shadow:0 0 60px rgba(59,130,246,.08)}
+    .plan-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);padding:5px 18px;border-radius:999px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+    .plan-name{font-size:20px;font-weight:800;letter-spacing:-.01em;margin-bottom:4px}
+    .plan-price{font-size:44px;font-weight:900;letter-spacing:-.03em;margin:20px 0 4px}
+    .plan-price span{font-size:16px;font-weight:500;color:rgba(255,255,255,.4)}
+    .plan-period{color:rgba(255,255,255,.4);font-size:13px;margin-bottom:24px}
+
+    .plan-features{list-style:none;padding:0;text-align:left;margin-bottom:28px}
+    .plan-features li{padding:9px 0;font-size:14px;color:rgba(255,255,255,.6);border-bottom:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:10px;line-height:1.4}
+    .plan-features li:last-child{border-bottom:none}
+    .check{color:#22c55e;font-weight:800;font-size:14px;flex-shrink:0}
+
+    /* Buttons */
+    .plan-btn{width:100%;padding:14px;border:none;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:-.01em}
+    .plan-btn:hover{transform:translateY(-2px)}
+    .plan-btn-primary{background:#fff;color:#000;box-shadow:0 8px 32px rgba(255,255,255,.1)}
+    .plan-btn-primary:hover{box-shadow:0 12px 40px rgba(255,255,255,.15)}
+    .plan-btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.12);color:#fff}
+    .plan-btn-ghost:hover{background:rgba(255,255,255,.05)}
+    .plan-btn-green{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 8px 32px rgba(34,197,94,.2)}
+    .plan-btn-green:hover{box-shadow:0 12px 40px rgba(34,197,94,.3)}
+
+    /* Transaction fee note */
+    .fee-note{text-align:center;max-width:640px;margin:40px auto 0;padding:0 24px}
+    .fee-note-inner{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:20px 24px;font-size:14px;color:rgba(255,255,255,.45);line-height:1.7}
+    .fee-note-inner b{color:#06b6d4}
+
+    /* Free banner */
+    .free-banner{text-align:center;padding:64px 24px;margin:80px 0 0;position:relative}
+    .free-banner::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 50%,rgba(34,197,94,.06) 0%,transparent 70%);pointer-events:none}
+    .free-banner-inner{max-width:600px;margin:0 auto;position:relative}
+    .free-banner h3{font-size:clamp(24px,4vw,36px);font-weight:900;letter-spacing:-.02em;margin-bottom:12px}
+    .free-banner h3 em{font-style:normal;color:#22c55e}
+    .free-banner p{color:rgba(255,255,255,.4);font-size:16px;line-height:1.6}
+
+    /* FAQ */
+    .faq{max-width:680px;margin:0 auto;padding:80px 24px 100px}
+    .faq h2{text-align:center;font-size:clamp(28px,4vw,40px);font-weight:900;letter-spacing:-.02em;margin-bottom:40px}
+    .faq-item{border-bottom:1px solid rgba(255,255,255,.06);padding:20px 0}
+    .faq-item:first-of-type{border-top:1px solid rgba(255,255,255,.06)}
+    .faq-q{font-weight:700;font-size:15px;margin-bottom:8px;color:#fff}
+    .faq-a{color:rgba(255,255,255,.4);font-size:14px;line-height:1.7}
+
+    /* Footer */
+    footer{padding:40px 24px;text-align:center;border-top:1px solid rgba(255,255,255,.04);color:rgba(255,255,255,.25);font-size:13px}
+  </style>
+</head>
+<body>
+
+  <nav id="nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-brand"><span>S</span> Sightline</a>
+      <div class="nav-links">
+        <a href="/#awareness">How it works</a>
+        <a href="/#audiences">Features</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/login">Sign in</a>
+        <a href="/signup" class="nav-cta">Get started free</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-tag"><span class="dot"></span> Drivers are always free</div>
+    <h1>Simple pricing for operators</h1>
+    <p>Pick a plan that fits your lot. No setup fees, no long-term contracts. Cancel anytime.</p>
+  </div>
+
+  <!-- Pricing Plans -->
+  <div class="plans">
+
+    <!-- Starter -->
+    <div class="plan">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price">$499<span>/mo</span></div>
+      <div class="plan-period">Up to 50 spaces</div>
+      <ul class="plan-features">
+        <li><span class="check">+</span> Up to 50 monitored spaces</li>
+        <li><span class="check">+</span> Real-time AI detection</li>
+        <li><span class="check">+</span> Operator dashboard</li>
+        <li><span class="check">+</span> Analytics & reports</li>
+        <li><span class="check">+</span> Email support</li>
+      </ul>
+      <button class="plan-btn plan-btn-ghost" onclick="subscribe('starter')">Get Started</button>
+    </div>
+
+    <!-- Standard -->
+    <div class="plan featured">
+      <div class="plan-badge">Most Popular</div>
+      <div class="plan-name">Standard</div>
+      <div class="plan-price">$1,499<span>/mo</span></div>
+      <div class="plan-period">51 - 200 spaces</div>
+      <ul class="plan-features">
+        <li><span class="check">+</span> 51 - 200 monitored spaces</li>
+        <li><span class="check">+</span> Real-time AI detection</li>
+        <li><span class="check">+</span> Advanced analytics</li>
+        <li><span class="check">+</span> Priority support</li>
+      </ul>
+      <button class="plan-btn plan-btn-primary" onclick="subscribe('standard')">Get Started</button>
+    </div>
+
+    <!-- Premium -->
+    <div class="plan">
+      <div class="plan-name">Premium</div>
+      <div class="plan-price">$3,999<span>/mo</span></div>
+      <div class="plan-period">201+ spaces</div>
+      <ul class="plan-features">
+        <li><span class="check">+</span> 201+ monitored spaces</li>
+        <li><span class="check">+</span> Multi-lot support</li>
+        <li><span class="check">+</span> Advanced analytics + API</li>
+        <li><span class="check">+</span> Dedicated account manager</li>
+        <li><span class="check">+</span> For malls, garages, airports</li>
+      </ul>
+      <button class="plan-btn plan-btn-primary" onclick="subscribe('premium')">Get Started</button>
+    </div>
+
+    <!-- Enterprise -->
+    <div class="plan">
+      <div class="plan-name">Enterprise</div>
+      <div class="plan-price" style="font-size:26px">$10K - $50K<span>/mo</span></div>
+      <div class="plan-period">Campuses, cities, chains</div>
+      <ul class="plan-features">
+        <li><span class="check">+</span> Unlimited monitored spaces</li>
+        <li><span class="check">+</span> City-wide coverage</li>
+        <li><span class="check">+</span> Custom integrations</li>
+        <li><span class="check">+</span> SLA guarantee</li>
+        <li><span class="check">+</span> Dedicated support team</li>
+      </ul>
+      <button class="plan-btn plan-btn-green" onclick="contactSales()">Contact Sales</button>
+    </div>
+
+  </div>
+
+  <!-- Transaction fee note -->
+  <div class="fee-note">
+    <div class="fee-note-inner">
+      <b>Paid parking lots:</b> Sightline takes a 2 - 5% transaction fee on paid parking sessions processed through the platform. This is in addition to the monthly plan fee.
+    </div>
+  </div>
+
+  <!-- Free banner -->
+  <div class="free-banner">
+    <div class="free-banner-inner">
+      <h3>Free for drivers. <em>Always.</em></h3>
+      <p>Sightline is 100% free for anyone looking for parking. No ads, no subscriptions. Just open the app and find a spot.</p>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div class="faq">
+    <h2>Questions?</h2>
+    <div class="faq-item">
+      <div class="faq-q">Do I need to buy special cameras?</div>
+      <div class="faq-a">No. Sightline works with your existing security cameras. Any camera with an RTSP stream is compatible -- Hikvision, Dahua, Axis, and more.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">How long does setup take?</div>
+      <div class="faq-a">About 2 minutes. Create your lot, paste your camera URL, and you're live. No IT team needed.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Can I cancel anytime?</div>
+      <div class="faq-a">Yes. No contracts, no cancellation fees. Cancel from your dashboard whenever you want.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">What if I have more than 3 lots?</div>
+      <div class="faq-a">Our Enterprise plan supports unlimited lots and cameras. Contact us and we'll build a custom package for your organization.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Is the AI accurate?</div>
+      <div class="faq-a">Our custom-trained models detect vehicles and empty spots with high accuracy across different weather and lighting conditions. Accuracy improves with more cameras covering the lot.</div>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2026 Sightline, Inc. AI-powered parking intelligence.
+  </footer>
+
+  <script>
+    // Nav scroll effect
+    window.addEventListener('scroll', () => {
+      document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 50);
+    });
+
+    async function subscribe(plan) {
+      try {
+        const plansRes = await fetch('/api/billing/plans');
+        const plansJson = await plansRes.json();
+
+        if (!plansJson.configured) {
+          alert('Subscription system coming soon! For now, set up your lot for free during our beta.');
+          location.href = '/onboarding';
+          return;
+        }
+
+        const email = prompt('Enter your email to get started:');
+        if (!email) return;
+
+        const res = await fetch('/api/billing/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan, email })
+        });
+        const json = await res.json();
+
+        if (json.ok && json.checkout_url) {
+          window.location.href = json.checkout_url;
+        } else {
+          alert(json.message || 'Could not start checkout.');
+        }
+      } catch(e) {
+        alert('Error connecting to billing system.');
+      }
+    }
+
+    function contactSales() {
+      window.location.href = 'mailto:sales@sightline.ai?subject=Enterprise%20Plan%20Inquiry';
+    }
+  </script>
+<script src="/theme.js" defer></script>
+</body>
+</html>
